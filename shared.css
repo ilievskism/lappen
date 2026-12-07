@@ -1,0 +1,7 @@
+/* Felles lenke tilbake til Lappen-forsiden */
+.hubbar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 6px) 14px 6px;background:#0b1a3a;color:#fff;
+  font:600 15px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;z-index:5}
+.hubbar a{color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 4px;border-radius:10px}
+.hubbar a:focus-visible{outline:2px solid #ffd21f;outline-offset:2px}
+.hubbar .hb-dot{width:10px;height:10px;border-radius:50%;background:#ffd21f}
+.hubbar .hb-t{opacity:.7;font-weight:500;margin-left:auto;font-size:13px}

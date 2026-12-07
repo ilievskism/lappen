@@ -1,0 +1,447 @@
+<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0A3F8F"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Lappen-trening</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: one column, one question per screen. Road-sign blue on cool paper; sign-yellow only for streak. */
+:root{
+  --bg:#EEF1F5; --card:#FFFFFF; --ink:#14202E; --mute:#566475; --line:#D3DAE3;
+  --sign:#0A3F8F; --onsign:#FFFFFF; --warn:#C0261C; --ok:#1B7443; --okbg:#DDF2E4; --badbg:#FBE0DD; --yel:#F2BE00; --soft:#E3E9F1;
+  --f-disp:'Barlow Condensed','Arial Narrow',system-ui,sans-serif; --f-body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141C; --card:#17202B; --ink:#E8EEF5; --mute:#93A1B3; --line:#2A3646;
+  --sign:#6AA0F5; --onsign:#08111F; --warn:#FF8176; --ok:#5CD08A; --okbg:#14301F; --badbg:#3A1B18; --soft:#1F2A37; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141C; --card:#17202B; --ink:#E8EEF5; --mute:#93A1B3; --line:#2A3646;
+  --sign:#6AA0F5; --onsign:#08111F; --warn:#FF8176; --ok:#5CD08A; --okbg:#14301F; --badbg:#3A1B18; --soft:#1F2A37; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:18px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 48px}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--f-disp);font-weight:700;margin:0;line-height:1.05;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:2.3rem}h2{font-size:1.7rem}h3{font-size:1.25rem}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sign);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-variant-numeric:tabular-nums}
+.chip b{font-family:var(--f-disp);font-size:1.25rem}
+.streak{border-color:var(--yel)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.btn{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px;font-weight:500}
+.btn:hover{border-color:var(--sign)}
+.primary{background:var(--sign);color:var(--onsign);border-color:var(--sign);text-align:center;padding:18px 16px;font-family:var(--f-disp);font-weight:700;font-size:1.6rem;letter-spacing:.02em}
+.primary small{display:block;font-family:var(--f-body);font-weight:500;font-size:.95rem;opacity:.9;letter-spacing:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.grid .btn b{display:block;font-family:var(--f-disp);font-size:1.3rem;font-weight:700}
+.grid .btn span{color:var(--mute);font-size:.95rem}
+.label{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.08em;font-size:.95rem;color:var(--mute);font-weight:600}
+.bar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sign);border-radius:99px;transition:width .25s}
+.boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-items:end;height:90px}
+.boxes div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-size:.85rem;color:var(--mute)}
+.boxes i{display:block;width:100%;background:var(--sign);border-radius:6px 6px 0 0;min-height:3px}
+.boxes div:first-child i{background:var(--warn)}
+.legend{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem}
+/* quiz */
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.x{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font-weight:600}
+.qtag{display:flex;gap:8px;flex-wrap:wrap}
+.qtag span{background:var(--soft);border-radius:6px;padding:2px 9px;font-size:.85rem;color:var(--mute);font-weight:600}
+.qtext{font-size:1.35rem;font-weight:600;line-height:1.3}
+.imgs{display:flex;gap:10px;flex-wrap:wrap}
+.imgs button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px;flex:0 1 auto;max-width:100%;line-height:0}
+.imgs img{display:block;max-height:230px;max-width:100%;border-radius:8px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;font-size:1.1rem;font-weight:500}
+.opt .k{flex:none;width:30px;height:30px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-family:var(--f-disp);font-weight:700;font-size:1.1rem}
+.opt:hover:not(:disabled){border-color:var(--sign)}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.ok .k{background:var(--ok);color:var(--card)}
+.opt.bad{background:var(--badbg);border-color:var(--warn)}
+.opt.bad .k{background:var(--warn);color:var(--card)}
+.opt:disabled{cursor:default;opacity:1;color:var(--ink)}
+.fb{border-radius:12px;padding:14px 16px;border:2px solid}
+.fb.ok{background:var(--okbg);border-color:var(--ok)}
+.fb.bad{background:var(--badbg);border-color:var(--warn)}
+.fb h3{margin-bottom:4px}
+.hint{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);color:var(--ink)}
+.hint b{font-family:var(--f-disp);letter-spacing:.04em;text-transform:uppercase;font-size:.95rem;color:var(--mute)}
+.sticky{position:sticky;bottom:0;padding:12px 0 calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+/* result */
+.score{font-family:var(--f-disp);font-weight:700;font-size:4rem;line-height:1;font-variant-numeric:tabular-nums}
+.pass{color:var(--ok)}.fail{color:var(--warn)}
+.review{display:flex;flex-direction:column;gap:10px}
+.review .card{padding:12px 14px}
+.review small{color:var(--mute);display:block}
+/* cheat sheet */
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0}
+summary{cursor:pointer;padding:14px 16px;font-family:var(--f-disp);font-weight:700;font-size:1.3rem;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:'+';font-size:1.5rem;line-height:1}
+details[open] summary::after{content:'–'}
+.rules{display:flex;flex-direction:column;gap:0;padding:0 16px 8px}
+.rule{padding:12px 0;border-top:1px solid var(--line)}
+.rule b{display:block;font-weight:600}
+.rule em{display:block;font-style:normal;color:var(--sign);font-weight:600;margin-top:2px}
+.rule span{display:block;color:var(--mute);font-size:.95rem;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .btn{width:auto;padding:8px 14px;font-weight:600;font-size:1rem}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:20px;z-index:50}
+.zoom img{max-width:100%;max-height:90vh;background:#fff;border-radius:12px;padding:8px}
+.note{font-size:.9rem;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<link rel="stylesheet" href="shared.css"></head><body>
+<div class="wrap" id="app"></div>
+<div id="zoomhost"></div>
+
+<script src="data/teori-data.js"></script>
+<script src="shared.js"></script>
+<script>
+const DATA = window.DATA;
+const Q = DATA.Q, IMG = DATA.IMG;
+const BYID = Object.fromEntries(Q.map(q=>[q.id,q]));
+const CATS = [...new Set(Q.map(q=>q.cat))];
+const INTERVAL = [0,0,1,2,4,8,16]; // days by box 1..5 (index = box)
+
+/* ---------- små verktøy ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle = a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const iso = d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const todayS = ()=>iso(new Date());
+const addDays = (s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
+
+/* ---------- lagring: nettleser + db (hvis tilgjengelig) ---------- */
+let S = {box:{},streak:{last:'',count:0,best:0},day:{date:'',n:0},upd:0};
+const LS='lappen-v1';
+const SEED={"box":{"11":{"b":2,"d":"2026-10-21","w":0,"n":1},"16":{"b":2,"d":"2026-10-21","w":1,"n":2},"18":{"b":2,"d":"2026-10-21","w":0,"n":1},"19":{"b":1,"d":"2026-10-20","w":2,"n":2},"31":{"b":3,"d":"2026-10-22","w":0,"n":2},"41":{"b":1,"d":"2026-10-20","w":1,"n":1},"45":{"b":1,"d":"2026-10-20","w":1,"n":1},"48":{"b":2,"d":"2026-10-21","w":1,"n":2},"74":{"b":2,"d":"2026-10-21","w":1,"n":2},"81":{"b":3,"d":"2026-10-22","w":0,"n":2},"88":{"b":2,"d":"2026-10-21","w":1,"n":2},"91":{"b":2,"d":"2026-10-19","w":0,"n":1},"94":{"b":2,"d":"2026-10-19","w":0,"n":1},"97":{"b":2,"d":"2026-10-19","w":0,"n":1},"106":{"b":2,"d":"2026-10-21","w":0,"n":1},"108":{"b":2,"d":"2026-10-21","w":1,"n":2},"160":{"b":2,"d":"2026-10-21","w":0,"n":1},"163":{"b":2,"d":"2026-10-19","w":0,"n":1},"169":{"b":2,"d":"2026-10-21","w":2,"n":3},"170":{"b":2,"d":"2026-10-21","w":0,"n":1},"184":{"b":2,"d":"2026-10-19","w":0,"n":1}},"streak":{"last":"2026-10-20","count":1,"best":1},"day":{"date":"2026-10-20","n":18},"upd":1792471905457};
+function loadLocal(){try{const t=localStorage.getItem(LS);if(t){const o=JSON.parse(t);if(o&&o.box)S=Object.assign(S,o)}else if(!localStorage.getItem(LS+'-seeded')){S=Object.assign(S,SEED);localStorage.setItem(LS+'-seeded','1');localStorage.setItem(LS,JSON.stringify(S))}}catch(e){}}
+let dbDoc=null, saveTimer=null;
+function save(){
+  S.upd=Date.now();
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(dbDoc){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{dbDoc.set({json:JSON.stringify(S),upd:S.upd}).catch(()=>{})},800)}
+}
+async function initDb(){
+  try{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user)return;
+    const id=await user.id(); if(!id)return;
+    dbDoc=db.doc('data/users/'+id+'/progress');
+    const snap=await dbDoc.get();
+    if(snap.exists){
+      const d=snap.data(); const remote=JSON.parse(d.json||'{}');
+      if((d.upd||0)>(S.upd||0)&&remote.box){S=Object.assign({box:{},streak:{last:'',count:0,best:0},day:{date:'',n:0}},remote);try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}; if(view==='home')render()}
+    } else if(Object.keys(S.box).length){save()}
+  }catch(e){dbDoc=null}
+}
+
+/* ---------- huskeregler ---------- */
+const RULES=[
+ {t:'Tall som går igjen',items:[
+  ['Fartsgrense uten skilt: 50 i tettbygd strøk, 80 utenfor.','5 og 8: «Femti i byen, åtti på landet.»'],
+  ['Hvor langt kjører du på 1 sekund?','Fart ÷ 4, legg til 10 %. 40 → 10+1 = 11 m. 60 → 15+1,5 ≈ 17 m. 70 → 17,5+1,75 ≈ 19 m.','Nøyaktig er det fart ÷ 3,6. Bare ÷ 4 gir litt for lite, derfor +10 %.'],
+  ['Avstand til bilen foran på tørr vei: 3 sekunder.','Si «tusen-og-en, tusen-og-to, tusen-og-tre» når bilen foran passerer et punkt.','80 km/t i 3 sekunder er 60–70 meter.'],
+  ['Dobbel fart gir 4 ganger så lang bremselengde.','2 × fart = 4 × stopp. 30→60: 5 m blir 20 m. 40→80: 7,5 m blir 30 m.','Regn: ganger 4. Ikke ganger 2.'],
+  ['Våt asfalt: bremselengden kan bli 2 ganger så lang.','Våt = dobbel.'],
+  ['Nærlys skal lyse minst 40 meter.','40 m = «fire-null». Med nærlys på 80 km/t ser du under 50 m.'],
+  ['Mønsterdybde sommerdekk: minst 1,6 mm.','1,6 = «en og seks», ikke 1,05.'],
+  ['Parkering: ikke nærmere enn 5 meter fra veikryss.','5 meter = fem lange skritt.'],
+  ['Ledsager ved øvingskjøring klasse B: 25 år og førerkort B sammenhengende i 5 år.','25 og 5: «tjuefem år, fem år».'],
+  ['Føreren er ansvarlig for sikring av passasjerer opp til 15 år.','Føreren, alltid. Ikke passasjeren selv.'],
+  ['Klasse B: personbil 3500 kg og tilhenger 750 kg.','«35 og 75».'],
+  ['Tilhenger uten egne bremser, 600 kg: 60 km/t.','Ingen bremser = sakte.'],
+  ['Alkohol etter ulykke med politietterforskning: vent 6 timer.','Kroppen forbrenner alkohol i et jevnt tempo. Det går ikke fortere av badstue, trening eller søvn.'],
+ ]},
+ {t:'Vikeplikt',items:[
+  ['Ut fra bensinstasjon eller parkeringsplass: vikeplikt for alle trafikanter.','Ut fra et område som ikke er vei = alle har forkjørsrett.'],
+  ['Du rygger: du har vikeplikt for andre.','Rygging = bakerst i køen.'],
+  ['Sporvogn (trikk): du må gi den fri vei når du svinger.','Trikken kjører først.'],
+  ['Blinkende gult trafikklys: vikeplikt for kryssende trafikk.','Gult blink = se deg for.'],
+  ['Utrykningskjøretøy med blålys: gi fri vei.','Gi fri vei betyr: gi plass og ikke hindre. Ikke bare stoppe.'],
+  ['Du kjører på forkjørsveg: ingen vikeplikt for sidevegene.','Gul rombe = du har forkjørsrett.'],
+  ['Buss som skal ut fra holdeplass: du har vikeplikt for bussen.','Buss ut fra holdeplass = bussen først.'],
+  ['Svinger du til høyre og syklisten skal rett fram: du har vikeplikt.','Sjekk blindsonen. Bilføreren viker.'],
+ ]},
+ {t:'Skilt: farger og former',items:[
+  ['Rød ring = forbud. Rød trekant = fare.','Rødt = ikke gjør / pass på.'],
+  ['Blå firkant eller rund = påbud eller opplysning.','Blått = du skal / her er det.'],
+  ['Gul bunn eller oransje skilt = midlertidig (vegarbeid, omkjøring).','Oransje = midlertidig omkjøring.'],
+  ['Rød/hvit skråstripe ved vegen = avstand til planovergang.','Tre striper, to, én: jo færre, jo nærmere.'],
+  ['Gatetun: gangfart. Gågate: ikke lov å kjøre.','Gågate = gående. Gatetun = gangfart (som å gå).'],
+  ['Blått «M» = møteplass. Parkering er forbudt der.','M = møteplass.'],
+  ['Gul vegoppmerking skiller motgående kjøreretninger.','Gul midtlinje = motgående. Hvit brukes ellers (og i Sverige for alt).'],
+  ['Gule skråstreker på vegen = forbudt å kjøre på området.','Skrått og gult = sperret.'],
+  ['Sone 30 = fartsgrense 30 i hele området etter skiltet.','Sone = hele området.'],
+  ['Stopplinje ikke synlig: stans ved nærmeste vegkryss.','Ikke ved skiltet. Ved krysset.'],
+ ]},
+ {t:'Lys og instrumenter',items:[
+  ['Står i ro langs vegen i mørket: parkeringslys.','Står stille = parkeringslys.'],
+  ['Kjører i mørket i 70 km/t: fjernlys (nærlys når du møter bil).','Landevei i mørket = fjernlys.'],
+  ['Blå varsellampe = fjernlys er på.','Blå = fjern.'],
+  ['Hovedlys: hvitt eller gult. Baklys: rødt.','Foran lyst, bak rødt.'],
+  ['Tåkelys kan brukes sammen med nærlys og parkeringslys.','Tåkelys er et tillegg. Aldri i stedet for.'],
+  ['Skiltlys: skal lyse på registreringsnummeret bak.','Bak, ikke foran.'],
+  ['Last som stikker mer enn 1 meter bak bilen: rødt lys i mørket.','1 meter, rødt.'],
+  ['Punktert i mørket med møtende trafikk: slå av hovedlys og bruk nødlys.','Ikke blend dem som kommer mot deg.'],
+ ]},
+ {t:'Tunnel og nødsituasjoner',items:[
+  ['Rødt kryss over tunnelen / bom med blinkende rødt lys: stengt for all trafikk.','Rød X = stans.'],
+  ['Grønt lys langs veggen = rømningsvei.','Grønt = ut.'],
+  ['Åpner du brannslukker i tunnel: vegtrafikksentralen får beskjed.','De ser at du bruker den.'],
+  ['SOS-skilt i tunnel = havari (nødtelefon).','SOS = havari.'],
+  ['Første på ulykkessted: sikre skadestedet først.','Først deg selv og stedet, så de skadde.'],
+  ['Bevisstløs som puster normalt: sideleie og hindre varmetap.','Siden, varm.'],
+  ['Mørk tunnel: øyet tilpasser seg gradvis. Ut i sol: vanskelig å se.','Ingen av delene skjer med en gang.'],
+  ['Varseltrekant: legg den rundt svingen i motsatt kjøreretning når du står i sving.','Bak svingen, så de rekker å se den.'],
+ ]},
+ {t:'Føreren og loven',items:[
+  ['Medisin: du må selv undersøke om den påvirker kjøringen.','Ditt ansvar.'],
+  ['Trøtt: forbudt å kjøre hvis kjøringen kan bli uforsvarlig.','Ingen fast timegrense.'],
+  ['Håndholdt mobil under kjøring: ikke tillatt.','Aldri.'],
+  ['Kollisjon: oppgi navn og adresse.','Ikke personnummer.'],
+  ['Rygger inn i parkert bil uten å finne eieren: varsle politiet.','Politi, ikke forsikring først.'],
+  ['Mest utsatte alder: 16–24 år. Høyest risiko: første 6 månedene etter førerprøven.','16–24 og 6 måneder.'],
+  ['Vanligste ulykke blant unge: utforkjøring. Vanligste årsak: uoppmerksom fører.','Uoppmerksomhet.'],
+  ['Ansvarsforsikringen dekker skade på passasjerer.','Ikke din egen bil, ikke dine ting.'],
+  ['Mål på dekk står i vognkortet. Vognkortet viser også hvor mye last bilen kan ha.','Vognkort = fakta om bilen.'],
+  ['Spare miljø: planlegg kjøringen så du unngår unødige stopp.','Jevn fart.'],
+  ['Sidesynet: du oppdager bevegelser, men det blir vanskeligere når farten øker.','Fart gir tunnelsyn.'],
+ ]},
+];
+const HINTS=[
+ [/hvor langt (du )?kjører.*sekund/i,'Fart ÷ 4, legg til 10 %. 70 km/t: 17,5 + 1,75 ≈ 19 m.'],
+ [/bremse?\s?lengd|øke.*farten.*km\/t/i,'Dobbel fart gir 4 ganger så lang bremselengde.'],
+ [/avstand.*sekund|sekund.*avstand|3 sekund/i,'3 sekunder bak bilen foran. 80 km/t i 3 s er 60–70 m.'],
+ [/vikeplikt/i,'Ut fra bensinstasjon eller parkeringsplass har du vikeplikt for alle.'],
+ [/parker|stans/i,'5 meter fra veikryss. Forbudt ved møteplass (blått M).'],
+ [/lys/i,'Står stille i mørket: parkeringslys. Blå lampe: fjernlys.'],
+];
+
+/* ---------- økt-bygging ---------- */
+function state(id){return S.box[id]}
+function isDue(id){const s=state(id);return s&&s.d<=todayS()}
+function build(mode,opt){
+  const all=Q.map(q=>q.id);
+  const unseen=ids=>ids.filter(i=>!state(i));
+  const due=ids=>ids.filter(isDue).sort((a,b)=>state(a).b-state(b).b);
+  const take=(arr,n)=>arr.slice(0,n);
+  let ids=[];
+  if(mode==='daily'){
+    const d=due(all), u=shuffle(unseen(all));
+    ids=take(d,6); ids=ids.concat(take(u,10-ids.length));
+    if(ids.length<10) ids=ids.concat(take(d.slice(6),10-ids.length));
+    if(ids.length<10){const rest=shuffle(all.filter(i=>!ids.includes(i))).sort((a,b)=>(state(a)?.b||0)-(state(b)?.b||0));ids=ids.concat(take(rest,10-ids.length))}
+    ids=shuffle(ids);
+  } else if(mode==='signs'){
+    const pool=all.filter(i=>BYID[i].cat==='Skilt og oppmerking');
+    ids=take(shuffle(pool).sort((a,b)=>(state(a)?.b||0)-(state(b)?.b||0)),10); ids=shuffle(ids);
+  } else if(mode==='weak'){
+    ids=take(all.filter(i=>state(i)&&state(i).w>0&&state(i).b<=2).sort((a,b)=>state(a).b-state(b).b||state(b).w-state(a).w),15); ids=shuffle(ids);
+  } else if(mode==='exam'){ids=take(shuffle(all),45)}
+  else if(mode==='sett'){ids=all.filter(i=>BYID[i].sett===opt)}
+  else if(mode==='cat'){ids=take(shuffle(all.filter(i=>BYID[i].cat===opt)),15)}
+  return ids;
+}
+
+/* ---------- visning ---------- */
+let view='home', run=null;
+const app=$('#app');
+function render(){ if(view==='home')home(); else if(view==='quiz')quiz(); else if(view==='result')result(); else if(view==='rules')rules(); else if(view==='lex')lex(); window.scrollTo(0,0) }
+
+function stats(){
+  const c=[0,0,0,0,0,0]; let seen=0;
+  for(const q of Q){const s=state(q.id); if(s){seen++;c[s.b]++}}
+  return {c,seen,new:Q.length-seen};
+}
+function streakNow(){const t=todayS(),y=addDays(t,-1);return (S.streak.last===t||S.streak.last===y)?S.streak.count:0}
+function todayCount(){return S.day.date===todayS()?S.day.n:0}
+
+function home(){
+  view='home';
+  const st=stats(), maxc=Math.max(1,...st.c.slice(1));
+  const todayN=todayCount(), goal=10;
+  const dueN=Q.filter(q=>isDue(q.id)).length;
+  const weakN=Q.filter(q=>state(q.id)&&state(q.id).w>0&&state(q.id).b<=2).length;
+  app.innerHTML=`
+  <div class="top"><h1>Lappen-trening</h1>
+    <span class="chip streak" title="Dager på rad"><b>${streakNow()}</b> dager på rad</span></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="label">I dag</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span><b style="font-family:var(--f-disp);font-size:1.8rem">${Math.min(todayN,goal)}</b> av ${goal} spørsmål</span><span class="note">${todayN>=goal?'Dagsmålet er nådd':'Bare 10 minutter holder'}</span></div>
+    <div class="bar"><i style="width:${Math.min(100,todayN/goal*100)}%"></i></div>
+    <button class="btn primary" data-go="daily">Start dagens økt<small>10 spørsmål. ${dueN?dueN+' er klare til repetisjon.':'Nye spørsmål først.'}</small></button>
+  </div>
+  <div>
+    <div class="label" style="margin-bottom:8px">Andre måter å øve på</div>
+    <div class="grid">
+      <button class="btn" data-go="signs"><b>Bare skilt</b><span>10 skilt og oppmerkinger med bilde</span></button>
+      <button class="btn" data-go="weak"><b>Svake spørsmål</b><span>${weakN?weakN+' du har tatt feil på':'Ingen ennå'}</span></button>
+      <button class="btn" data-go="exam"><b>Prøveeksamen</b><span>45 spørsmål. Maks 7 feil.</span></button>
+      <button class="btn" data-go="rules"><b>Huskeregler</b><span>Alle tall og regler på ett sted</span></button>
+      <button class="btn" data-go="lex"><b>Skilt-leksikon</b><span>Alle skiltene dine med riktig svar</span></button>
+    </div>
+  </div>
+  <div>
+    <div class="label" style="margin-bottom:8px">Ta hele settet ditt</div>
+    <div class="chips">${[1,2,3,4].map(n=>`<button class="btn" data-sett="${n}">Sett ${n} (${Q.filter(q=>q.sett===n).length})</button>`).join('')}</div>
+  </div>
+  <div>
+    <div class="label" style="margin-bottom:8px">Velg tema</div>
+    <div class="chips">${CATS.map(c=>`<button class="btn" data-cat="${esc(c)}">${esc(c)} (${Q.filter(q=>q.cat===c).length})</button>`).join('')}</div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="label">Hvor godt sitter det?</div>
+    <p><b>${st.c[4]+st.c[5]}</b> av ${Q.length} sitter godt. <b>${st.new}</b> er ikke sett ennå.</p>
+    <div class="boxes">${[1,2,3,4,5].map(b=>`<div><span>${st.c[b]}</span><i style="height:${Math.round(st.c[b]/maxc*60)}px"></i></div>`).join('')}</div>
+    <div class="legend"><span>Ny / feil</span><span>Sitter</span></div>
+    <p class="note">Riktig svar flytter spørsmålet ett trinn opp, og det kommer tilbake senere. Feil svar sender det tilbake til trinn 1, så det kommer igjen i dag.</p>
+  </div>
+  <p class="note">Fasiten er dine røde svar fra dokumentet. Fremgangen lagres på denne enheten.</p>`;
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>start(b.dataset.go));
+  app.querySelectorAll('[data-sett]').forEach(b=>b.onclick=()=>start('sett',+b.dataset.sett));
+  app.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>start('cat',b.dataset.cat));
+}
+
+function start(mode,opt){
+  if(mode==='rules'){view='rules';return render()}
+  if(mode==='lex'){view='lex';return render()}
+  const ids=build(mode,opt);
+  if(!ids.length){alert_inline('Ingen spørsmål her ennå. Ta dagens økt først.');return}
+  run={mode,opt,queue:ids.slice(),total:ids.length,i:0,right:0,wrong:[],answered:false,retried:new Set(),exam:mode==='exam'};
+  view='quiz';render();
+}
+function alert_inline(msg){let n=$('#toast');if(!n){n=document.createElement('p');n.id='toast';n.className='card';n.style.borderColor='var(--warn)';app.prepend(n)}n.textContent=msg}
+
+function hintFor(q){for(const [re,t] of HINTS){if(re.test(q.q))return t}return ''}
+
+function quiz(){
+  view='quiz';
+  const id=run.queue[run.i], q=BYID[id];
+  const order=run.order&&run.orderFor===run.i?run.order:(run.order=shuffle(q.o.map((_,k)=>k)),run.orderFor=run.i,run.order);
+  const pct=Math.round(run.i/run.queue.length*100);
+  app.innerHTML=`
+  <div class="qhead"><button class="x" id="quit">Avslutt</button>
+    <span class="chip"><b>${Math.min(run.i+1,run.queue.length)}</b> / ${run.queue.length}</span></div>
+  <div class="bar"><i style="width:${pct}%"></i></div>
+  <div class="qtag"><span>${esc(q.cat)}</span><span>Sett ${q.sett}</span>${run.retry?.has(id)?'<span>Prøv igjen</span>':''}</div>
+  <p class="qtext">${esc(q.q)}${/\?$/.test(q.q)?'':'?'}</p>
+  ${q.i.length?`<div class="imgs">${q.i.map(k=>`<button data-zoom="${k}" aria-label="Forstørr bildet"><img src="${IMG[k]}" alt="Bilde til spørsmålet"></button>`).join('')}</div>`:''}
+  <div class="opts" id="opts">${order.map((k,n)=>`<button class="opt" data-k="${k}"><span class="k">${'ABCD'[n]}</span><span>${esc(q.o[k])}</span></button>`).join('')}</div>
+  <div id="fb"></div>
+  <div class="sticky" id="next" hidden><button class="btn primary" id="nextbtn">Neste</button></div>`;
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+  app.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>zoom(b.dataset.zoom));
+  $('#quit').onclick=()=>{if(run.i>0&&run.mode!=='exam'||run.i>0){finish()}else{view='home';render()}};
+  run.answered=false;
+}
+
+function answer(k){
+  if(run.answered)return; run.answered=true;
+  const id=run.queue[run.i], q=BYID[id], right=k===q.a;
+  app.querySelectorAll('.opt').forEach(b=>{const kk=+b.dataset.k;b.disabled=true;if(kk===q.a)b.classList.add('ok');else if(kk===k)b.classList.add('bad')});
+  const first=!run.retry||!run.retry.has(id);
+  // Leitner
+  let s=state(id)||{b:1,d:todayS(),w:0,n:0};
+  if(first){
+    s.n=(s.n||0)+1;
+    if(right){s.b=Math.min(5,(state(id)?s.b+1:2));s.d=addDays(todayS(),INTERVAL[s.b])}
+    else{s.b=1;s.w=(s.w||0)+1;s.d=todayS()}
+    S.box[id]=s;
+    // dagens teller og rekke
+    const t=todayS();
+    if(S.day.date!==t){S.day={date:t,n:0}}
+    S.day.n++;
+    if(S.streak.last!==t){S.streak.count=(S.streak.last===addDays(t,-1))?S.streak.count+1:1;S.streak.last=t;S.streak.best=Math.max(S.streak.best||0,S.streak.count)}
+    save();
+    if(right)run.right++;else run.wrong.push(id);
+  }
+  const h=hintFor(q);
+  const fb=$('#fb');
+  fb.innerHTML= right
+   ? `<div class="fb ok"><h3>Riktig</h3><p>${esc(q.o[q.a])}</p>${h?`<div class="hint"><b>Husk</b><br>${esc(h)}</div>`:''}</div>`
+   : `<div class="fb bad"><h3>Feil. Riktig svar er:</h3><p><b>${esc(q.o[q.a])}</b></p>${h?`<div class="hint"><b>Husk</b><br>${esc(h)}</div>`:''}</div>`;
+  if(!right && !run.exam){ // sett spørsmålet inn igjen nær slutten, én gang
+    run.retry=run.retry||new Set();
+    if(!run.retry.has(id)){run.retry.add(id);run.queue.push(id)}
+  }
+  const last=run.i>=run.queue.length-1;
+  $('#nextbtn').textContent=last?'Se resultat':'Neste';
+  $('#next').hidden=false; $('#nextbtn').onclick=next; $('#nextbtn').focus({preventScroll:true});
+  $('#next').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function next(){ if(run.i>=run.queue.length-1){finish()} else {run.i++;run.order=null;quiz();window.scrollTo(0,0)} }
+function finish(){view='result';render()}
+
+function result(){
+  view='result';
+  const n=run.total, right=run.right, wrong=run.wrong.length;
+  const exam=run.exam, passed=wrong<=7;
+  const seenIds=[...new Set(run.wrong)];
+  app.innerHTML=`
+  <h2>${exam?(passed?'Bestått':'Ikke bestått'):'Økta er ferdig'}</h2>
+  <div class="card" style="display:flex;flex-direction:column;gap:8px">
+    <div class="score ${exam?(passed?'pass':'fail'):''}">${right}<span style="font-size:2rem;color:var(--mute)"> / ${Math.min(n,right+wrong)}</span></div>
+    <p>${exam?(passed?`${wrong} feil. Grensen er 7.`:`${wrong} feil. Grensen er 7. Ta de svake spørsmålene og prøv igjen.`)
+      :(wrong===0?'Alt riktig. Det kommer tilbake om noen dager.':`${wrong} feil. De kommer tilbake i dag og i morgen, til de sitter.`)}</p>
+    <p class="note">Dagsrekke: ${streakNow()} ${streakNow()===1?'dag':'dager'}. Beste: ${S.streak.best||streakNow()}.</p>
+  </div>
+  ${seenIds.length?`<div><div class="label" style="margin-bottom:8px">Dette tok du feil på</div><div class="review">${seenIds.map(id=>{const q=BYID[id];return `<div class="card"><b>${esc(q.q)}</b>${q.i.length?`<div class="imgs" style="margin-top:8px">${q.i.slice(0,2).map(k=>`<img src="${IMG[k]}" alt="" style="max-height:110px;border-radius:6px;background:#fff">`).join('')}</div>`:''}<small style="margin-top:6px">Riktig: <b style="color:var(--ok)">${esc(q.o[q.a])}</b></small></div>`}).join('')}</div></div>`:''}
+  <button class="btn primary" id="again">Én økt til</button>
+  <button class="btn" id="home">Til forsiden</button>`;
+  $('#again').onclick=()=>start(run.mode==='exam'?'daily':run.mode,run.opt);
+  $('#home').onclick=()=>{view='home';render()};
+}
+
+function rules(){
+  view='rules';
+  app.innerHTML=`
+  <div class="top"><h2>Huskeregler</h2><button class="x" id="back">Tilbake</button></div>
+  <p class="note">Åpne én gruppe om gangen. Les overskriften, dekk til svaret og si det høyt.</p>
+  ${RULES.map((g,gi)=>`<details ${gi===0?'open':''}><summary>${esc(g.t)}</summary><div class="rules">${g.items.map(r=>`<div class="rule"><b>${esc(r[0])}</b><em>${esc(r[1])}</em>${r[2]?`<span>${esc(r[2])}</span>`:''}</div>`).join('')}</div></details>`).join('')}
+  <button class="btn primary" id="go">Test deg selv: dagens økt</button>`;
+  $('#back').onclick=()=>{view='home';render()};
+  $('#go').onclick=()=>start('daily');
+}
+
+
+function lex(){
+  view='lex';
+  const items=Q.filter(q=>q.i&&q.i.length);
+  app.innerHTML=`
+  <div class="top"><h2>Skilt-leksikon</h2><button class="x" id="back">Tilbake</button></div>
+  <p class="note">Alle bildene fra spørsmålene dine, med riktig svar. Dekk til svaret med hånden og si det høyt før du ser. Trykk på et bilde for å forstørre.</p>
+  <input id="lq" type="search" placeholder="Søk, f.eks. vikeplikt, parkering, forbudt" style="width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:6px 0 12px">
+  <div id="lgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px"></div>`;
+  const draw=()=>{const qq=$('#lq').value.trim().toLowerCase();
+    const hit=items.filter(q=>!qq||(q.q+' '+q.o.join(' ')+' '+q.cat).toLowerCase().includes(qq));
+    $('#lgrid').innerHTML=hit.map(q=>`<div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${q.i.map(k=>`<img src="${IMG[k]}" data-z="${esc(k)}" alt="Bilde til spørsmål ${q.id}" style="max-height:110px;width:auto;cursor:zoom-in;background:#fff;border-radius:8px">`).join('')}</div>
+      <div class="note">${esc(q.q)}</div>
+      <details><summary style="cursor:pointer;font-weight:600">Vis svaret</summary><p style="margin:6px 0 0"><b>${esc(q.o[q.a])}</b></p></details>
+      <span class="note">${esc(q.cat)} · spørsmål ${q.id}</span></div>`).join('')||'<p class="note">Ingen treff.</p>';
+    $('#lgrid').querySelectorAll('[data-z]').forEach(i=>i.onclick=()=>zoom(i.dataset.z))};
+  $('#lq').oninput=draw;draw();
+  $('#back').onclick=()=>{view='home';render()};
+}
+
+function zoom(k){
+  const h=$('#zoomhost'); h.innerHTML=`<div class="zoom" role="dialog" aria-label="Forstørret bilde"><img src="${IMG[k]}" alt="Forstørret bilde"></div>`;
+  const close=()=>{h.innerHTML='';document.removeEventListener('keydown',esc_)};
+  const esc_=e=>{if(e.key==='Escape')close()};
+  h.firstChild.onclick=close; document.addEventListener('keydown',esc_);
+}
+document.addEventListener('keydown',e=>{
+  if(view!=='quiz')return;
+  const n={'1':0,'2':1,'3':2,'4':3,'a':0,'b':1,'c':2,'d':3}[e.key.toLowerCase()];
+  if(n!==undefined&&!run.answered){const bs=app.querySelectorAll('.opt');if(bs[n])bs[n].click()}
+  else if((e.key==='Enter'||e.key==='ArrowRight')&&run.answered){next()}
+});
+
+loadLocal(); if(location.hash==='#skilt'){view='lex'} render();
+</script>
+
+</body></html>

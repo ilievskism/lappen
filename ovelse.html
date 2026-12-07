@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Øvelseskjøring">
+<meta name="theme-color" content="#14183a">
+<title>Øvelseskjøring</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+.map{position:relative;z-index:0;height:300px;border-radius:14px;overflow:hidden;background:#10143a}
+.leaflet-container{background:#10143a;font:inherit}
+.leaflet-control-attribution{font-size:9px!important;background:#0009!important;color:#bbb!important}
+.leaflet-control-attribution a{color:#ddd!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card2);color:var(--ink)}
+.livemap{z-index:0;flex:1;min-height:180px;border-radius:16px;overflow:hidden;margin:10px 0;position:relative;background:#10143a}
+.livemap #lvMap{position:absolute;inset:0}
+#lvFollow{position:absolute;right:10px;top:10px;z-index:500;padding:10px 14px;font-size:14px;background:var(--blue)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:5px}
+:root{
+  --bg:#0f1230; --card:#1a1f4a; --card2:#232a5e; --line:#2f377a;
+  --ink:#f3f4fb; --mute:#a3a8d1; --blue:#4c6ef5; --green:#3ddc84;
+  --yellow:#ffc94a; --red:#ff6b6b; --orange:#ff8a4c;
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-size:16px}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+h1{font-size:28px;margin:8px 0 4px}
+h2{font-size:19px;margin:22px 0 10px}
+p{line-height:1.45}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border-radius:14px;padding:12px 14px}
+.stat .k{font-size:13px;color:var(--mute)}
+.stat .v{font-size:24px;font-weight:700;margin-top:2px}
+button{font:inherit;border:0;border-radius:999px;padding:14px 18px;font-weight:600;cursor:pointer;color:var(--ink);background:var(--card2)}
+button.primary{background:var(--blue);width:100%;font-size:18px;padding:17px}
+button.danger{background:var(--red);color:#1a0000}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.wide{width:100%}
+button:disabled{opacity:.45}
+.row{display:flex;gap:10px;align-items:center}
+.row > *{flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;background:#12163ae6;backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav button{flex:1;background:none;border-radius:12px;padding:8px 0;color:var(--mute);font-size:12px;font-weight:600}
+nav button .ic{display:block;font-size:22px;line-height:1.1}
+nav button.on{color:var(--ink);background:var(--card)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 13px;border-radius:999px;background:var(--card2);font-size:14px;font-weight:600;border:2px solid transparent}
+.chip.on{border-color:var(--blue);background:#2b3a8f}
+.list .it{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.list .it:last-child{border-bottom:0}
+.badge{min-width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px}
+.ev{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ev:last-child{border-bottom:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+textarea,input[type=text]{width:100%;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+textarea{min-height:90px}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:12px}
+.toggle:last-child{border-bottom:0}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:var(--card2);border-radius:99px;transition:.2s}
+.sw span:before{content:"";position:absolute;width:26px;height:26px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked + span{background:var(--blue)}
+.sw input:checked + span:before{transform:translateX(20px)}
+/* live */
+.live{position:fixed;inset:0;background:#070920;z-index:20;display:flex;flex-direction:column;
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.live .top{display:flex;justify-content:space-between;color:var(--mute);font-size:15px}
+.speedwrap{flex:1;display:flex;align-items:center;justify-content:center;gap:22px}
+.speed{font-size:84px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-align:center}
+.speed small{display:block;font-size:20px;color:var(--mute);font-weight:600}
+.sign{width:80px;height:80px;border-radius:50%;background:#fff;border:9px solid #e3262b;color:#111;
+  display:grid;place-items:center;font-weight:800;font-size:28px;flex:none}
+.sign.unk{border-color:#888;color:#888;font-size:22px}
+.speed.over{color:var(--red)}
+.livestats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.livestats div{background:var(--card);border-radius:12px;padding:10px 6px;text-align:center}
+.livestats b{display:block;font-size:22px}
+.livestats span{font-size:11px;color:var(--mute)}
+.flash{position:fixed;left:16px;right:16px;top:40%;z-index:30;text-align:center;font-size:30px;font-weight:800;
+  padding:22px;border-radius:20px;background:var(--red);color:#1a0000;opacity:0;transition:opacity .25s;pointer-events:none}
+.flash.show{opacity:1}
+.gpsstate{font-size:13px}
+.modal{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal .sheet{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.hidden{display:none!important}
+.tip{background:#2a2f63;border-left:4px solid var(--yellow);padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.45;margin:10px 0}
+svg text{font-family:inherit}
+.darkmap{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+.coach{display:flex;gap:14px;align-items:center;background:#1b2160;border:2px solid #ffc94a;border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.coach.pop{animation:cpop .35s ease-out}
+@keyframes cpop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.coach.pop{animation:none}}
+.coach .cic{width:62px;height:62px;flex:none}.coach .cic svg{width:100%;height:100%}
+.coach b{font-size:19px;display:block;line-height:1.2}.coach #lvCoachS{font-size:14px;color:#c9cdf0;margin-top:3px;line-height:1.35}
+.sitrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.sitrow:last-child{border:0}
+.sitrow .si{width:40px;height:40px;flex:none}.sitrow .si svg{width:100%;height:100%}
+.pc label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.4}
+.pc input{width:22px;height:22px;flex:none;margin-top:1px}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<script src="shared.js"></script>
+<main id="app"></main>
+
+<nav id="nav">
+  <button data-v="home" class="on"><span class="ic">🚗</span>Kjør</button>
+  <button data-v="progress"><span class="ic">📈</span>Fremdrift</button>
+  <button data-v="skills"><span class="ic">🎯</span>Øvelser</button>
+  <button data-v="menu"><span class="ic">☰</span>Meny</button>
+</nav>
+
+<div id="live" class="live hidden">
+  <div class="top"><span id="lvTime">00:00</span><span id="lvGps" class="gpsstate">Venter på GPS …</span><span id="lvKm">0,0 km</span></div>
+  <div class="livemap"><div id="lvMap"></div><button id="lvFollow" class="hidden">◎ Følg bilen</button></div>
+  <div class="speedwrap" style="flex:none;margin-bottom:12px">
+    <div id="lvSpeed" class="speed">0<small>km/t</small></div>
+    <div id="lvSign" class="sign unk">?</div>
+  </div>
+  <div id="lvCoach" class="coach hidden"><div class="cic" id="lvCoachIc"></div><div style="flex:1"><b id="lvCoachT"></b><div id="lvCoachS"></div></div></div>
+  <div class="livestats">
+    <div><b id="lvBrake">0</b><span>Bremsing</span></div>
+    <div><b id="lvAcc">0</b><span>Gass</span></div>
+    <div><b id="lvTurn">0</b><span>Svinger</span></div>
+    <div><b id="lvOver">0</b><span>Fart</span></div>
+  </div>
+  <div class="row" style="margin-bottom:10px"><div class="mute small" style="text-align:center">Poeng nå: <b id="lvScore" style="color:var(--ink)">100</b></div></div>
+  <button id="lvStop" class="danger wide" style="font-size:19px;padding:18px">Avslutt økt</button>
+</div>
+<div id="flash" class="flash"></div>
+<div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
+
+<script>
+"use strict";
+/* ============ Data ============ */
+const SKILLS = [
+  {id:"rundkjoring", n:"Rundkjøring", t:"Velg felt tidlig. Vikeplikt for dem som allerede er i rundkjøringen. Blink ut før du tar avkjøringen."},
+  {id:"hoyreregel", n:"Høyreregel og kryss", t:"Øv på å lese skilt og merking i kryss uten skilting. Senk farten og se til høyre i god tid."},
+  {id:"forkjorsvei", n:"Forkjørsvei / vikeplikt", t:"Legg merke til skiltene før krysset, ikke i krysset. Si høyt hvem som har vikeplikt."},
+  {id:"feltskifte", n:"Feltskifte", t:"Speil – blinklys – blindsone – skift jevnt. Ta det i samme rekkefølge hver gang."},
+  {id:"motorvei", n:"Motorvei", t:"Bruk akselerasjonsfeltet til å komme opp i samme fart som trafikken før du fletter inn."},
+  {id:"landevei", n:"Landevei og forbikjøring", t:"Hold god avstand (minst 3 sekunder). Øv på å vurdere om forbikjøring er trygt – og la være når du er i tvil."},
+  {id:"tettbygd", n:"By og tettbebyggelse", t:"Se etter fotgjengere, syklister og busser. Vær forberedt ved gangfelt."},
+  {id:"parkering", n:"Parkering (rygg/lomme/parallell)", t:"Øv på en tom parkeringsplass først. Sakte fart, mye speilbruk."},
+  {id:"bakkestart", n:"Bakkestart", t:"Finn et rolig sted med stigning. Øv til det går uten å rulle bakover."},
+  {id:"ko", n:"Kø og bykjøring", t:"Jevn avstand, rolige starter og stopp. Ikke heng tett på bilen foran."},
+  {id:"morke", n:"Mørkekjøring", t:"Bruk fjernlys når du kan, og blend ned for møtende i god tid."},
+  {id:"glatt", n:"Vinter / glatt føre", t:"Myke bevegelser, lengre bremselengde. Kjenn på veigrepet på et trygt sted."},
+  {id:"tunnel", n:"Tunnel", t:"Senk farten litt ved innkjøring, hold avstand og følg skiltene."},
+  {id:"jernbane", n:"Planovergang / trikk", t:"Sjekk regler for trikk – den har ofte forkjørsrett. Se etter signal ved planovergang."}
+];
+const EV = {
+  brake:{n:"Hard nedbremsing", c:"var(--red)", h:"#ff6b6b", p:4, say:"Hard bremsing"},
+  accel:{n:"Brå akselerasjon", c:"var(--orange)", h:"#ff8a4c", p:3, say:"Rolig med gassen"},
+  turn: {n:"Skarp sving", c:"var(--yellow)", h:"#ffc94a", p:3, say:"Rolig i svingen"},
+  speed:{n:"Over fartsgrensen", c:"#c58cff", h:"#c58cff", p:6, say:"Du kjører for fort"}
+};
+// Terskler (m/s²). 1 g ≈ 9,81 m/s².
+const TH = {brake:-3.2, accel:2.8, turn:3.6, overKmh:5, overSec:4, cooldown:6};
+
+const KEY="ovelseskjoring.v1";
+let S = load(); S.settings=Object.assign(defaults().settings,S.settings||{});
+function load(){
+  try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.trips) return Object.assign(defaults(),s); }catch(e){}
+  return defaults();
+}
+function defaults(){ return {trips:[], manual:{}, settings:{voice:true, limits:true, wake:true, coach:true}}; }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); return true; }catch(e){ toastMsg("Kunne ikke lagre (lagring full/blokkert). Eksporter dataene dine."); return false; } }
+
+/* ============ Helpers ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtKm=m=>(m/1000).toLocaleString("nb-NO",{minimumFractionDigits:1,maximumFractionDigits:1});
+function fmtDur(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  return h?`${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;}
+function fmtMin(sec){const m=Math.round(sec/60); return m>=60?`${Math.floor(m/60)} t ${m%60} min`:`${m} min`;}
+const fmtDate=t=>new Date(t).toLocaleDateString("nb-NO",{weekday:"short",day:"numeric",month:"short"})+" "+new Date(t).toLocaleTimeString("nb-NO",{hour:"2-digit",minute:"2-digit"});
+function hav(a,b,c,d){const R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;
+  const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2; return 2*R*Math.asin(Math.sqrt(h));}
+function bearing(a,b,c,d){const r=Math.PI/180;const y=Math.sin((d-b)*r)*Math.cos(c*r);
+  const x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r); return (Math.atan2(y,x)/r+360)%360;}
+function scoreOf(t){
+  const km=Math.max((t.dist||0)/1000,5); let pen=0;
+  for(const e of t.events) pen+=EV[e.type].p;
+  return Math.round(Math.max(0,Math.min(100,100-pen*10/km)));
+}
+const scoreColor=s=>s>=90?"var(--green)":s>=75?"var(--yellow)":"var(--red)";
+function counts(t){const c={brake:0,accel:0,turn:0,speed:0};for(const e of t.events)c[e.type]++;return c;}
+function say(txt){ if(!S.settings.voice||!("speechSynthesis" in window))return;
+  try{const u=new SpeechSynthesisUtterance(txt);u.lang="nb-NO";u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){} }
+let toastT;
+function toastMsg(m){const f=$("#flash");f.style.background="var(--card2)";f.style.color="var(--ink)";f.style.fontSize="18px";f.textContent=m;f.classList.add("show");
+  clearTimeout(toastT);toastT=setTimeout(()=>{f.classList.remove("show");f.style="";},2600);}
+function flash(type){const f=$("#flash");f.style="";f.style.background=EV[type].c;f.textContent=EV[type].n;f.classList.add("show");
+  clearTimeout(toastT);toastT=setTimeout(()=>f.classList.remove("show"),1800);
+  if(navigator.vibrate)navigator.vibrate(200);}
+
+/* ============ Kart ============ */
+// Kartverkets gråtonekart, gjort mørkt med et filter. Uten nett/kart vises en enkel strek-tegning i stedet.
+const TILE_URL="https://cache.kartverket.no/v1/service?layer=topograatone&style=default&tilematrixset=webmercator&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image%2Fpng&TileMatrix={z}&TileCol={x}&TileRow={y}";
+const TILE_ATTR='© <a href="https://www.kartverket.no/">Kartverket</a>';
+let pageMaps=[];
+const hasMap=()=>typeof window.L!=="undefined";
+function clearPageMaps(){for(const m of pageMaps){try{m.remove();}catch(e){}}pageMaps=[];}
+function baseMap(el,opts,onFail){
+  const m=L.map(el,Object.assign({zoomControl:true,attributionControl:true},opts||{}));
+  const layer=L.tileLayer(TILE_URL,{attribution:TILE_ATTR,maxZoom:18,className:"darkmap"}).addTo(m);
+  let loaded=0,checking=false;
+  layer.on("tileload",()=>loaded++);
+  layer.on("tileerror",()=>{ if(!onFail||checking)return; checking=true;
+    setTimeout(()=>{ if(!loaded){ try{m.remove();}catch(e){} pageMaps=pageMaps.filter(x=>x!==m); onFail(); } },1800); });
+  return m;
+}
+function eventMarker(e,startT){
+  return L.circleMarker([e.lat,e.lon],{radius:8,color:"#000",weight:1.5,fillColor:EV[e.type].h,fillOpacity:1})
+    .bindPopup(`<b>${EV[e.type].n}</b><br>${e.type==="speed"&&e.limit?Math.round(e.v)+" km/t i "+e.limit+"-sone<br>":""}${startT?"Etter "+fmtDur((e.t-startT)/1000):""}`);
+}
+function drawTripMap(t){
+  const el=$("#tripMap"); if(!el)return;
+  const fallback=()=>{el.classList.remove("map");el.style.height="auto";el.innerHTML=routeSvg(t);};
+  if(!hasMap()||!t.route||t.route.length<2){fallback();return;}
+  const m=baseMap(el,{},fallback); pageMaps.push(m);
+  const line=L.polyline(t.route,{color:"#4c6ef5",weight:5,opacity:.95}).addTo(m);
+  L.circleMarker(t.route[0],{radius:8,color:"#000",weight:1.5,fillColor:"#3ddc84",fillOpacity:1}).bindPopup("Start").addTo(m);
+  L.circleMarker(t.route[t.route.length-1],{radius:8,color:"#000",weight:1.5,fillColor:"#ffffff",fillOpacity:1}).bindPopup("Slutt").addTo(m);
+  for(const e of t.events) if(e.lat) eventMarker(e,t.start).addTo(m);
+  m.fitBounds(line.getBounds(),{padding:[24,24]});
+}
+function drawAllMap(){
+  const el=$("#allMap"); if(!el)return;
+  const ts=S.trips.filter(t=>t.route&&t.route.length>1);
+  const fallback=()=>{el.classList.remove("map");el.style.height="auto";el.innerHTML=allSvg(ts);};
+  if(!hasMap()){fallback();return;}
+  const m=baseMap(el,{},fallback); pageMaps.push(m);
+  const group=L.featureGroup().addTo(m);
+  for(const t of ts){
+    const col=t.score>=90?"#3ddc84":t.score>=75?"#ffc94a":"#ff6b6b";
+    L.polyline(t.route,{color:col,weight:5,opacity:.8})
+      .bindTooltip(`${fmtDate(t.start)} · ${t.score} poeng`,{sticky:true})
+      .on("click",()=>go("trip",t.id)).addTo(group);
+  }
+  m.fitBounds(group.getBounds(),{padding:[24,24]});
+}
+function allSvg(ts){
+  const pts=ts.flatMap(t=>t.route); if(pts.length<2)return "";
+  let mnA=1e9,mxA=-1e9,mnO=1e9,mxO=-1e9; for(const p of pts){mnA=Math.min(mnA,p[0]);mxA=Math.max(mxA,p[0]);mnO=Math.min(mnO,p[1]);mxO=Math.max(mxO,p[1]);}
+  const k=Math.cos((mnA+mxA)/2*Math.PI/180),W=320,H=240,pad=14,sx=(mxO-mnO)*k||1e-6,sy=(mxA-mnA)||1e-6,s=Math.min((W-2*pad)/sx,(H-2*pad)/sy);
+  const ox=(W-sx*s)/2,oy=(H-sy*s)/2,X=o=>ox+(o-mnO)*k*s,Y=a=>H-oy-(a-mnA)*s;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:#10143a;border-radius:14px">${ts.map(t=>`<polyline fill="none" stroke="${t.score>=90?"#3ddc84":t.score>=75?"#ffc94a":"#ff6b6b"}" stroke-width="3" opacity=".85" points="${t.route.map(p=>X(p[1]).toFixed(1)+","+Y(p[0]).toFixed(1)).join(" ")}"/>`).join("")}</svg>`;
+}
+// Live-kart under kjøring
+let LM=null;
+function liveMapStart(){
+  LM=null; const box=document.querySelector(".livemap"), sw=document.querySelector("#live .speedwrap");
+  box.classList.toggle("hidden",!hasMap()); sw.style.flex=hasMap()?"none":"1";
+  if(!hasMap())return;
+  try{
+    const m=baseMap($("#lvMap"),{zoomControl:false}); // ingen fallback live: streken tegnes uansett
+    m.setView([59.9139,10.7522],13);
+    LM={m,line:L.polyline([],{color:"#4c6ef5",weight:6,opacity:.95}).addTo(m),car:null,follow:true,first:true};
+    m.on("dragstart",()=>{LM.follow=false;$("#lvFollow").classList.remove("hidden");});
+    setTimeout(()=>m.invalidateSize(),200);
+  }catch(e){LM=null;}
+}
+$("#lvFollow").onclick=()=>{if(!LM)return;LM.follow=true;$("#lvFollow").classList.add("hidden");const ll=LM.line.getLatLngs();if(ll.length)LM.m.setView(ll[ll.length-1],16);};
+function liveMapPos(lat,lon){
+  if(!LM)return;
+  LM.line.addLatLng([lat,lon]);
+  if(!LM.car) LM.car=L.circleMarker([lat,lon],{radius:10,color:"#fff",weight:3,fillColor:"#4c6ef5",fillOpacity:1}).addTo(LM.m);
+  else LM.car.setLatLng([lat,lon]);
+  LM.car.bringToFront();
+  if(LM.first){LM.m.setView([lat,lon],16);LM.first=false;}
+  else if(LM.follow) LM.m.panTo([lat,lon],{animate:true,duration:.5});
+}
+function liveMapEvent(e){ if(LM&&e.lat) eventMarker(e).addTo(LM.m); }
+function liveMapStop(){ if(LM){try{LM.m.remove();}catch(e){}} LM=null; $("#lvFollow").classList.add("hidden"); }
+
+/* ============ Views ============ */
+let view="home", detailId=null;
+function go(v,id){view=v;detailId=id||null;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v||(v==="trip"&&b.dataset.v==="progress")));
+  render();scrollTo(0,0);}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+function render(){
+  const a=$("#app"); clearPageMaps();
+  a.innerHTML = view==="home"?vHome():view==="progress"?vProgress():view==="skills"?vSkills():view==="trip"?vTrip(detailId):vMenu();
+  bind();
+}
+function totals(){
+  let time=0,dist=0; for(const t of S.trips){time+=(t.end-t.start)/1000;dist+=t.dist;}
+  const last=S.trips.slice(-5); const avg=last.length?Math.round(last.reduce((s,t)=>s+t.score,0)/last.length):null;
+  return {time,dist,n:S.trips.length,avg};
+}
+function skillCounts(){
+  const c={}; for(const s of SKILLS)c[s.id]=(S.manual[s.id]||0);
+  for(const t of S.trips)for(const id of (t.skills||[]))if(id in c)c[id]++;
+  return c;
+}
+function recommended(){
+  const c=skillCounts(); const month=new Date().getMonth();
+  return [...SKILLS].map(s=>({...s,c:c[s.id]-((s.id==="glatt"||s.id==="morke")&&(month>=9||month<=2)?0.5:0)}))
+    .sort((a,b)=>a.c-b.c).slice(0,3);
+}
+function gauge(score,size=170){
+  const r=size/2-14, C=2*Math.PI*r, frac=score==null?0:score/100, arc=0.75;
+  const col=score==null?"var(--line)":scoreColor(score);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="display:block;margin:0 auto">
+   <g transform="rotate(135 ${size/2} ${size/2})">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*arc} ${C}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*arc*frac} ${C}"/>
+   </g>
+   <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="var(--ink)" font-size="${size*0.28}" font-weight="800">${score==null?"–":score}</text>
+   <text x="50%" y="${size*0.72}" text-anchor="middle" fill="var(--mute)" font-size="13">poeng</text></svg>`;
+}
+function vHome(){
+  const T=totals(), rec=recommended();
+  return `<h1>Øvelseskjøring</h1>
+  <div class="card" style="background:linear-gradient(160deg,#1f2763,#141842)">
+    <div class="mute small" style="font-weight:600">Snittpoeng (siste 5 turer)</div>
+    ${gauge(T.avg)}
+    <p class="small mute" style="margin:6px 0 0;text-align:center">${T.n?`Basert på ${Math.min(5,T.n)} tur${T.n===1?"":"er"}. Mål: jevnt over 90.`:"Ingen turer ennå – start din første økt!"}</p>
+  </div>
+  <button class="primary" id="startBtn">▶ Start økt</button>
+  <div class="tip">📱 Fest telefonen i holder <b>før</b> du kjører. Det er ledsageren som trykker – ikke sjåføren. Ha skjermen på og appen åpen hele turen.</div>
+  <h2>Din progresjon</h2>
+  <div class="grid2">
+    <div class="stat"><div class="k">⏱ Tid kjørt</div><div class="v">${fmtMin(T.time)}</div></div>
+    <div class="stat"><div class="k">🚘 Distanse</div><div class="v">${fmtKm(T.dist)} km</div></div>
+    <div class="stat"><div class="k">☰ Antall turer</div><div class="v">${T.n}</div></div>
+    <div class="stat"><div class="k">👍 Poeng</div><div class="v">${T.avg??"–"}</div></div>
+  </div>
+  <h2>Anbefalt å øve på nå</h2>
+  ${rec.map(s=>`<div class="card" style="padding:14px"><b>${s.n}</b><div class="small mute" style="margin-top:4px;line-height:1.4">${s.t}</div></div>`).join("")}`;
+}
+function sparkline(){
+  const ts=S.trips.slice(-15); if(ts.length<2)return "";
+  const w=320,h=90,p=8; const pts=ts.map((t,i)=>[p+i*(w-2*p)/(ts.length-1), h-p-(t.score/100)*(h-2*p)]);
+  const y90=h-p-0.9*(h-2*p);
+  return `<div class="card"><div class="small mute" style="font-weight:600;margin-bottom:6px">Poeng per tur (siste ${ts.length})</div>
+  <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}">
+   <line x1="${p}" x2="${w-p}" y1="${y90}" y2="${y90}" stroke="var(--green)" stroke-dasharray="4 4" opacity=".6"/>
+   <text x="${w-p}" y="${y90-4}" text-anchor="end" fill="var(--green)" font-size="10">90</text>
+   <polyline fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" points="${pts.map(q=>q.join(",")).join(" ")}"/>
+   ${pts.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${scoreColor(ts[i].score)}"/>`).join("")}
+  </svg></div>`;
+}
+function vProgress(){
+  const T=totals(); const c={brake:0,accel:0,turn:0,speed:0};
+  for(const t of S.trips)for(const e of t.events)c[e.type]++;
+  return `<h1>Fremdrift</h1>
+  <div class="grid2">
+    <div class="stat"><div class="k">Tid kjørt</div><div class="v">${fmtMin(T.time)}</div></div>
+    <div class="stat"><div class="k">Distanse</div><div class="v">${fmtKm(T.dist)} km</div></div>
+  </div>
+  ${sparkline()}
+  ${S.trips.some(t=>t.route&&t.route.length>1)?`<div class="card"><b>Hvor du har kjørt</b>
+   <div id="allMap" class="map" style="height:320px;margin-top:10px"></div>
+   <div class="legend"><span><i class="dot" style="background:#3ddc84"></i>90+ poeng</span><span><i class="dot" style="background:#ffc94a"></i>75–89</span><span><i class="dot" style="background:#ff6b6b"></i>under 75</span></div>
+   <div class="small mute" style="margin-top:6px">Trykk på en strek for å åpne turen.</div></div>`:""}
+  ${S.trips.length?`<div class="card"><div class="small mute" style="font-weight:600">Hendelser totalt – her ligger forbedringspotensialet</div>
+   ${Object.keys(EV).map(k=>`<div class="ev"><span class="dot" style="background:${EV[k].c}"></span><span style="flex:1">${EV[k].n}</span><b>${c[k]}</b></div>`).join("")}</div>`:""}
+  <h2>Turer</h2>
+  <div class="card list">${S.trips.length?[...S.trips].reverse().map(t=>`
+    <div class="it" data-trip="${t.id}" style="cursor:pointer">
+      <div class="badge" style="background:${scoreColor(t.score)};color:#0b0d24">${t.score}</div>
+      <div style="flex:1"><b>${esc(fmtDate(t.start))}</b><div class="small mute">${fmtKm(t.dist)} km · ${fmtMin((t.end-t.start)/1000)} · ${t.events.length} hendelser${t.demo?" · demo":""}</div></div>
+      <span class="mute">›</span></div>`).join(""):`<p class="mute">Ingen turer ennå.</p>`}</div>`;
+}
+function routeSvg(t){
+  const P=t.route||[]; if(P.length<2) return `<p class="small mute">Ingen rute å vise.</p>`;
+  let mnA=1e9,mxA=-1e9,mnO=1e9,mxO=-1e9; for(const p of P){mnA=Math.min(mnA,p[0]);mxA=Math.max(mxA,p[0]);mnO=Math.min(mnO,p[1]);mxO=Math.max(mxO,p[1]);}
+  const k=Math.cos((mnA+mxA)/2*Math.PI/180); const W=320,H=220,pad=14;
+  const sx=(mxO-mnO)*k||1e-6, sy=(mxA-mnA)||1e-6, s=Math.min((W-2*pad)/sx,(H-2*pad)/sy);
+  const ox=(W-sx*s)/2, oy=(H-sy*s)/2;
+  const X=o=>ox+(o-mnO)*k*s, Y=a=>H-oy-(a-mnA)*s;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:#10143a;border-radius:14px">
+   <polyline fill="none" stroke="var(--blue)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" points="${P.map(p=>X(p[1]).toFixed(1)+","+Y(p[0]).toFixed(1)).join(" ")}"/>
+   <circle cx="${X(P[0][1])}" cy="${Y(P[0][0])}" r="6" fill="var(--green)"/>
+   <circle cx="${X(P[P.length-1][1])}" cy="${Y(P[P.length-1][0])}" r="6" fill="#fff"/>
+   ${t.events.filter(e=>e.lat).map(e=>`<circle cx="${X(e.lon)}" cy="${Y(e.lat)}" r="6" fill="${EV[e.type].c}" stroke="#000" stroke-width="1.5"/>`).join("")}
+  </svg><div class="small mute" style="margin-top:6px">🟢 start · ⚪ slutt · fargede prikker = hendelser</div>`;
+}
+function vTrip(id){
+  const t=S.trips.find(x=>x.id===id); if(!t) return `<p>Fant ikke turen.</p>`;
+  const c=counts(t); const dur=(t.end-t.start)/1000;
+  const tips=[];
+  if(c.brake)tips.push("Se lenger fram og slipp gassen tidligere – da slipper du å bremse hardt.");
+  if(c.accel)tips.push("Trykk gassen gradvis ned, særlig fra rødt lys og vikeplikt.");
+  if(c.turn)tips.push("Senk farten <i>før</i> svingen, ikke i den.");
+  if(c.speed)tips.push("Følg med på skiltene etter hvert kryss – fartsgrensen kan endre seg.");
+  if(!tips.length)tips.push("Ingen hendelser – veldig jevn kjøring! Prøv en vanskeligere rute neste gang.");
+  return `<button class="ghost" id="back" style="padding:8px 14px">‹ Tilbake</button>
+  <h1 style="margin-top:14px">${esc(fmtDate(t.start))}</h1>
+  ${t.demo?`<p class="small mute">Dette er en demotur (simulert).</p>`:""}
+  <div class="card">${gauge(t.score,150)}</div>
+  <div class="grid2">
+    <div class="stat"><div class="k">Tid</div><div class="v">${fmtMin(dur)}</div></div>
+    <div class="stat"><div class="k">Distanse</div><div class="v">${fmtKm(t.dist)} km</div></div>
+    <div class="stat"><div class="k">Snittfart</div><div class="v">${dur>0?Math.round(t.dist/dur*3.6):0} km/t</div></div>
+    <div class="stat"><div class="k">Toppfart</div><div class="v">${Math.round(t.maxSpeed||0)} km/t</div></div>
+  </div>
+  <div class="card"><b>Hva du kan gjøre bedre</b>${tips.map(x=>`<div class="small" style="margin-top:8px;line-height:1.45">• ${x}</div>`).join("")}</div>
+  ${t.coach&&Object.keys(t.coach).length?`<div class="card"><b>Situasjoner du møtte</b><p class="small mute" style="margin:4px 0 6px">Coachen fant disse på ruta. Snakk med ledsageren om hvordan det gikk.</p>
+   ${Object.entries(t.coach).sort((a,b)=>b[1]-a[1]).map(([k,n])=>COACH_TYPES[k]?`<div class="sitrow"><span class="si">${coachIcon(k)}</span><span style="flex:1"><b>${esc(COACH_TYPES[k].n)}</b><div class="small mute">${esc(COACH_TYPES[k].sub)}</div></span><b>${n}×</b></div>`:"").join("")}
+   ${t.flags&&t.flags.dark?`<div class="sitrow"><span class="si">${coachIcon("dark")}</span><span style="flex:1"><b>Mørkekjøring</b></span></div>`:""}
+   ${t.flags&&t.flags.cold?`<div class="sitrow"><span class="si">${coachIcon("cold")}</span><span style="flex:1"><b>Kaldt, mulig glatt føre</b></span></div>`:""}</div>`:""}
+  <div class="card"><b>Ruta</b><div id="tripMap" class="map" style="margin-top:10px"></div>
+   <div class="legend"><span><i class="dot" style="background:#3ddc84"></i>Start</span><span><i class="dot" style="background:#fff"></i>Slutt</span>
+   ${Object.keys(EV).map(k=>`<span><i class="dot" style="background:${EV[k].h}"></i>${EV[k].n}</span>`).join("")}</div>
+   <div class="small mute" style="margin-top:6px">Trykk på en prikk for å se hva som skjedde.</div></div>
+  <div class="card"><b>Hendelser (${t.events.length})</b>
+   ${t.events.length?t.events.map(e=>`<div class="ev"><span class="dot" style="background:${EV[e.type].c}"></span>
+     <span style="flex:1">${EV[e.type].n}${e.type==="speed"&&e.limit?` (${Math.round(e.v)} i ${e.limit}-sone)`:""}</span>
+     <span class="small mute">${fmtDur((e.t-t.start)/1000)}</span></div>`).join(""):`<p class="small mute">Ingen 🎉</p>`}</div>
+  <div class="card"><b>Hva øvde dere på?</b><p class="small mute" style="margin:4px 0 10px">Trykk for å merke. Dette styrer anbefalingene.</p>
+   <div class="chips">${SKILLS.map(s=>`<span class="chip ${(t.skills||[]).includes(s.id)?"on":""}" data-skill="${s.id}">${s.n}</span>`).join("")}</div></div>
+  <div class="card"><b>Notat</b><textarea id="note" placeholder="F.eks. «Glemte blindsone ved feltskifte på Ring 3»">${esc(t.note||"")}</textarea></div>
+  <button class="danger wide" id="delTrip">Slett tur</button>`;
+}
+function vSkills(){
+  const c=skillCounts(); const lastBy={};
+  for(const t of S.trips)for(const id of (t.skills||[]))lastBy[id]=Math.max(lastBy[id]||0,t.start);
+  return `<h1>Øvelser</h1>
+  <p class="mute small">Hvor mange ganger du har øvd på hvert tema. Tellingen kommer fra turene du merker – eller trykk <b>+1</b> for å legge til manuelt (f.eks. kjøretime).</p>
+  <div class="card list">${SKILLS.map(s=>`<div class="it">
+     <div class="badge" style="background:${c[s.id]>=5?"var(--green)":c[s.id]>=2?"var(--yellow)":"var(--card2)"};color:${c[s.id]>=2?"#0b0d24":"var(--ink)"}">${c[s.id]}</div>
+     <div style="flex:1"><b>${s.n}</b><div class="small mute">${lastBy[s.id]?"Sist: "+new Date(lastBy[s.id]).toLocaleDateString("nb-NO",{day:"numeric",month:"short"}):"Ikke øvd på tur ennå"}</div>
+       <div class="small" style="margin-top:4px;line-height:1.4;color:#c9cdf0">${s.t}</div></div>
+     <div style="display:flex;flex-direction:column;gap:6px;flex:none">
+       <button data-plus="${s.id}" style="padding:8px 12px">+1</button>
+       <button data-minus="${s.id}" class="ghost" style="padding:6px 12px" ${(S.manual[s.id]||0)>0?"":"disabled"}>−1</button></div>
+   </div>`).join("")}</div>
+  <p class="small mute">Grønn = øvd 5+ ganger · Gul = 2–4 ganger.</p>`;
+}
+function vMenu(){
+  const st=S.settings;
+  const tg=(k,n,d)=>`<div class="toggle"><div><b>${n}</b><div class="small mute">${d}</div></div><label class="sw"><input type="checkbox" data-set="${k}" ${st[k]?"checked":""}><span></span></label></div>`;
+  return `<h1>Meny</h1>
+  <div class="card">
+   ${tg("coach","Kjørecoach","Sier fra om gangfelt, rundkjøringer, vikeplikt, skoler, fotobokser, ulykker, glatt føre og nye fartsgrenser – i god tid.")}
+   ${tg("voice","Stemmevarsler","Sier fra høyt ved hard bremsing, fart osv. – så ingen trenger å se på skjermen.")}
+   ${tg("limits","Fartsgrenser (beta)","Henter fartsgrense fra OpenStreetMap underveis. Krever nett. Ikke alltid riktig – skiltene gjelder!")}
+   ${tg("wake","Hold skjermen på","Hindrer at skjermen slukker under økta.")}
+  </div>
+  <h2>Hvordan poengene regnes ut</h2>
+  <div class="card small" style="line-height:1.5">
+   Du starter på 100. Hver hendelse gir trekk:<br>
+   • Hard nedbremsing: −4 &nbsp;• Brå gass: −3<br>• Skarp sving: −3 &nbsp;• Over fartsgrensen: −6<br>
+   Trekkene regnes <b>per 10 km</b> (korte turer under 5 km telles som 5 km), så lange og korte turer kan sammenlignes.<br><br>
+   Telefonen måler alt med GPS. Hard bremsing = fartsreduksjon raskere enn ca. 3,2 m/s² (omtrent 1/3 g).
+   <br><br><span class="mute">Dette er en egen øvingsapp – poengene er ikke offisielle og sier ikke sikkert om du består førerprøven.</span>
+  </div>
+  <h2>Data</h2>
+  <div class="card">
+   <p class="small mute" style="margin-top:0">Alt lagres kun på denne telefonen, i denne nettleseren. Ta jevnlig sikkerhetskopi.</p>
+   <div class="row"><button id="exp">Kopier sikkerhetskopi</button><button id="expDl">Last ned fil</button></div>
+   <button class="ghost wide" id="imp" style="margin-top:10px">Gjenopprett fra sikkerhetskopi</button>
+   <button class="ghost wide" id="demo" style="margin-top:10px">Lag en demotur (for å teste)</button>
+   <button class="danger wide" id="wipe" style="margin-top:10px">Slett alle data</button>
+  </div>`;
+}
+function bind(){
+  const on=(sel,fn)=>{const e=$(sel);if(e)e.onclick=fn;};
+  on("#startBtn",preCheck);
+  if(view==="trip") drawTripMap(S.trips.find(x=>x.id===detailId)||{route:[]});
+  if(view==="progress") drawAllMap();
+  on("#back",()=>go("progress"));
+  document.querySelectorAll("[data-trip]").forEach(e=>e.onclick=()=>go("trip",e.dataset.trip));
+  document.querySelectorAll("[data-skill]").forEach(e=>e.onclick=()=>{
+    const t=S.trips.find(x=>x.id===detailId); t.skills=t.skills||[];
+    const i=t.skills.indexOf(e.dataset.skill); i<0?t.skills.push(e.dataset.skill):t.skills.splice(i,1);
+    e.classList.toggle("on"); save();});
+  const note=$("#note"); if(note) note.oninput=()=>{const t=S.trips.find(x=>x.id===detailId); t.note=note.value; save();};
+  on("#delTrip",()=>confirmBox("Slette denne turen?","Dette kan ikke angres.","Slett",()=>{S.trips=S.trips.filter(x=>x.id!==detailId);save();go("progress");}));
+  document.querySelectorAll("[data-plus]").forEach(e=>e.onclick=()=>{S.manual[e.dataset.plus]=(S.manual[e.dataset.plus]||0)+1;save();render();});
+  document.querySelectorAll("[data-minus]").forEach(e=>e.onclick=()=>{const k=e.dataset.minus;S.manual[k]=Math.max(0,(S.manual[k]||0)-1);save();render();});
+  document.querySelectorAll("[data-set]").forEach(e=>e.onchange=()=>{S.settings[e.dataset.set]=e.checked;save();});
+  on("#exp",async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toastMsg("Kopiert! Lim inn i f.eks. Notater.");}catch(e){showExport();}});
+  on("#expDl",()=>{try{const b=new Blob([JSON.stringify(S)],{type:"application/json"});const a=document.createElement("a");
+    a.href=URL.createObjectURL(b);a.download="ovelseskjoring-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();}
+    catch(e){showExport();}});
+  on("#imp",importBox);
+  on("#demo",()=>{makeDemo();go("trip",S.trips[S.trips.length-1].id);});
+  on("#wipe",()=>confirmBox("Slette ALT?","Alle turer og øvelser forsvinner. Ta sikkerhetskopi først!","Slett alt",()=>{S=defaults();save();go("home");}));
+}
+/* ============ Dialoger ============ */
+function openSheet(html){$("#sheet").innerHTML=html;$("#modal").classList.remove("hidden");}
+function closeSheet(){$("#modal").classList.add("hidden");}
+$("#modal").onclick=e=>{if(e.target.id==="modal")closeSheet();};
+function confirmBox(title,txt,okTxt,fn){
+  openSheet(`<h2 style="margin-top:0">${title}</h2><p class="mute">${txt}</p><div class="row"><button class="ghost" id="cNo">Avbryt</button><button class="danger" id="cOk">${okTxt}</button></div>`);
+  $("#cNo").onclick=closeSheet; $("#cOk").onclick=()=>{closeSheet();fn();};
+}
+function showExport(){
+  openSheet(`<h2 style="margin-top:0">Sikkerhetskopi</h2><p class="small mute">Marker all teksten og kopier den.</p><textarea style="min-height:180px">${esc(JSON.stringify(S))}</textarea><button class="wide" id="cNo" style="margin-top:10px">Lukk</button>`);
+  $("#cNo").onclick=closeSheet;
+}
+function importBox(){
+  openSheet(`<h2 style="margin-top:0">Gjenopprett</h2><p class="small mute">Lim inn sikkerhetskopien. Dette <b>erstatter</b> dataene som er her nå.</p>
+   <textarea id="impTxt" style="min-height:150px"></textarea>
+   <div class="row" style="margin-top:10px"><button class="ghost" id="cNo">Avbryt</button><button id="cOk">Gjenopprett</button></div>`);
+  $("#cNo").onclick=closeSheet;
+  $("#cOk").onclick=()=>{try{const d=JSON.parse($("#impTxt").value);if(!Array.isArray(d.trips))throw 0;S=Object.assign(defaults(),d);save();closeSheet();toastMsg("Gjenopprettet ✔");go("home");}
+    catch(e){toastMsg("Det så ikke ut som en gyldig sikkerhetskopi.");}};
+}
+
+/* ============ Kjørecoach: lærer deg underveis ============
+   Henter fra åpne, gratis kilder:
+   - OpenStreetMap (Overpass): gangfelt, lyskryss, rundkjøringer, vikeplikt/stopp, planoverganger, fartsdumper, skoler, tunneler
+   - Statens vegvesen (NVDB): fotobokser (ATK) og streknings-ATK
+   - Statens vegvesen (DATEX/WFS): ulykker, stengte veger, vegarbeid
+   - Meteorologisk institutt (api.met.no): temperatur og nedbør (glatt føre)
+   Alt er lovlig, åpne data. Coachen sier fra i god tid, så ledsageren og du kan snakke om situasjonen. */
+const COACH_TYPES={
+  crossing:{n:"Gangfelt",say:"Gangfelt foran. Se etter fotgjengere og vær klar til å stoppe.",sub:"Du har vikeplikt for gående som er i eller på vei ut i gangfeltet.",skill:"tettbygd"},
+  signals:{n:"Lyskryss",say:"Lyskryss foran. Tilpass farten og følg med på lyset.",sub:"Gult lys betyr stopp hvis du kan gjøre det trygt.",skill:null},
+  roundabout:{n:"Rundkjøring",say:"Rundkjøring foran. Velg felt i god tid, vik for trafikken i rundkjøringen, og blink ut.",sub:"Blink til høyre før avkjøringen du skal ta.",skill:"rundkjoring"},
+  give_way:{n:"Vikeplikt",say:"Vikeplikt foran. Ned i fart og se til begge sider.",sub:"Du skal slippe fram trafikk på vegen du kjører inn på.",skill:"forkjorsvei"},
+  stop:{n:"Stoppskilt",say:"Stoppskilt foran. Full stopp ved stopplinja.",sub:"Hjulene skal stå helt stille, selv om vegen er tom.",skill:"forkjorsvei"},
+  rail:{n:"Planovergang",say:"Planovergang foran. Se og lytt etter tog eller trikk.",sub:"Aldri kjør ut på sporet hvis du ikke kommer helt over.",skill:"jernbane"},
+  calming:{n:"Fartsdump",say:"Fartsdump foran. Rolig over.",sub:"Slipp bremsen litt før dumpen, så bilen ikke dupper.",skill:null},
+  school:{n:"Skole eller barnehage",say:"Skole eller barnehage i nærheten. Se etter barn.",sub:"Barn kan komme brått ut mellom parkerte biler.",skill:"tettbygd"},
+  tunnel:{n:"Tunnel",say:"Tunnel foran. Hold god avstand.",sub:"Ved brann: kjør ut hvis du kan, ellers stopp, slå av motoren og gå til nærmeste nødutgang.",skill:"tunnel"},
+  atk:{n:"Fotoboks",say:"Fotoboks foran. Sjekk farten.",sub:"Fartsgrensen gjelder hele tiden, ikke bare ved boksen.",skill:null},
+  satk:{n:"Streknings-ATK",say:"Streknings A T K. Gjennomsnittsfarten måles. Hold fartsgrensen.",sub:"Snittfarten mellom to punkter måles.",skill:null},
+  accident:{n:"Ulykke",say:"Ulykke meldt foran. Vær klar til å stoppe.",sub:"",skill:null},
+  closed:{n:"Stengt veg",say:"Stengt veg meldt foran.",sub:"",skill:null},
+  works:{n:"Vegarbeid",say:"Vegarbeid foran. Ned i fart og følg skiltingen.",sub:"Midlertidige skilt gjelder foran faste skilt.",skill:null}
+};
+function coachIcon(type,limit){
+  const tri=(inner)=>`<svg viewBox="0 0 64 58"><path d="M32 3 61 54H3Z" fill="#ffd21f" stroke="#e3262b" stroke-width="6" stroke-linejoin="round"/>${inner}</svg>`;
+  const sq=(inner)=>`<svg viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="6" fill="#1452b8" stroke="#fff" stroke-width="3"/>${inner}</svg>`;
+  switch(type){
+    case"limit":return`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#fff" stroke="#e3262b" stroke-width="7"/><text x="32" y="41" text-anchor="middle" font-size="${String(limit).length>2?20:25}" font-weight="800" fill="#111">${limit}</text></svg>`;
+    case"crossing":return sq(`<path d="M32 12 54 50H10Z" fill="#fff"/><circle cx="33" cy="26" r="3.5" fill="#111"/><path d="M32 30l-4 9 4 2-3 7M32 31l5 6 4 1M28 36l-4 2" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+    case"signals":return tri(`<rect x="26" y="20" width="12" height="28" rx="3" fill="#111"/><circle cx="32" cy="26" r="3" fill="#e3262b"/><circle cx="32" cy="34" r="3" fill="#ffd21f"/><circle cx="32" cy="42" r="3" fill="#2fbf5b"/>`);
+    case"roundabout":return`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1452b8" stroke="#fff" stroke-width="3"/><g fill="none" stroke="#fff" stroke-width="5"><path d="M32 16a16 16 0 0 1 14 8"/><path d="M46 40a16 16 0 0 1-14 8"/><path d="M18 40a16 16 0 0 1 0-16"/></g><g fill="#fff"><path d="M50 22l-1 9-7-5z"/><path d="M28 52l-3-8 8-1z"/><path d="M14 22l8-3v8z"/></g></svg>`;
+    case"give_way":return`<svg viewBox="0 0 64 58"><path d="M3 4h58L32 55Z" fill="#fff" stroke="#e3262b" stroke-width="7" stroke-linejoin="round"/></svg>`;
+    case"stop":return`<svg viewBox="0 0 64 64"><path d="M20 3h24l17 17v24L44 61H20L3 44V20Z" fill="#e3262b" stroke="#fff" stroke-width="3"/><text x="32" y="39" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">STOP</text></svg>`;
+    case"rail":return tri(`<rect x="20" y="24" width="24" height="16" rx="3" fill="#111"/><rect x="24" y="27" width="7" height="6" fill="#ffd21f"/><rect x="33" y="27" width="7" height="6" fill="#ffd21f"/><path d="M18 46h28" stroke="#111" stroke-width="3"/>`);
+    case"calming":return tri(`<path d="M14 46q18-18 36 0" fill="#111"/>`);
+    case"school":return tri(`<circle cx="26" cy="26" r="3.5" fill="#111"/><circle cx="38" cy="29" r="3" fill="#111"/><path d="M26 30v10l-3 7M26 35l-4 3M38 33v8l3 6M38 36l4 2" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+    case"tunnel":return sq(`<path d="M12 52V34a20 20 0 0 1 40 0v18" fill="#fff"/><path d="M20 52V36a12 12 0 0 1 24 0v16" fill="#1452b8"/>`);
+    case"atk":case"satk":return sq(`<rect x="14" y="24" width="36" height="22" rx="4" fill="#fff"/><circle cx="32" cy="35" r="7" fill="#1452b8"/><rect x="24" y="19" width="10" height="6" rx="2" fill="#fff"/>`);
+    case"accident":case"closed":return tri(`<path d="M32 22v14" stroke="#111" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="44" r="3" fill="#111"/>`);
+    case"works":return tri(`<circle cx="30" cy="24" r="3.5" fill="#111"/><path d="M30 28l-2 10 6 8M29 33l8 2M20 46h24" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+    case"cold":return`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#0e3a7a"/><g stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M32 12v40M15 22l34 20M15 42l34-20"/></g></svg>`;
+    case"dark":return`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1d2150"/><path d="M40 14a20 20 0 1 0 10 30 16 16 0 0 1-10-30z" fill="#ffd21f"/></svg>`;
+  }
+  return"";
+}
+const C={feats:{},fetchAt:null,fetchT:0,busy:false,lastSay:0,haz:[],atk:null,wx:null,lastCard:0};
+function coachAngDiff(a,b){return Math.abs(((a-b+540)%360)-180)}
+function coachCard(type,title,sub,limit){
+  const el=$("#lvCoach");if(!el)return;
+  $("#lvCoachIc").innerHTML=coachIcon(type,limit);$("#lvCoachT").textContent=title;$("#lvCoachS").textContent=sub||"";
+  el.classList.remove("hidden");el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");C.lastCard=Date.now();
+}
+function coachSay(txt,force){
+  if(!S.settings.coach&&!force)return;C.lastSay=Date.now();
+  if(!S.settings.voice||!("speechSynthesis" in window))return;
+  try{if(speechSynthesis.pending&&!force)return;const u=new SpeechSynthesisUtterance(txt);u.lang="nb-NO";u.rate=1.05;speechSynthesis.speak(u)}catch(e){}
+}
+async function coachFetch(lat,lon){
+  if(C.busy)return;C.busy=true;C.fetchAt=[lat,lon];C.fetchT=Date.now();
+  const A=`(around:900,${lat.toFixed(5)},${lon.toFixed(5)})`;
+  const q=`[out:json][timeout:12];(node${A}[highway~"^(crossing|traffic_signals|give_way|stop)$"];node${A}[railway~"^(level_crossing|tram_level_crossing)$"];node${A}[traffic_calming];way${A}[junction~"^(roundabout|circular)$"];nwr${A}[amenity~"^(school|kindergarten)$"];way${A}[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential)$"][tunnel=yes];);out center tags;`;
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),14000);
+  try{
+    const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctl.signal});
+    const j=await r.json();
+    for(const e of j.elements||[]){
+      const t=e.tags||{},la=e.lat??(e.center&&e.center.lat),lo=e.lon??(e.center&&e.center.lon);if(la==null)continue;
+      let type=null;
+      if(t.highway==="crossing"){const cr=t.crossing||"",mk=t["crossing:markings"]||"";if(cr==="unmarked"||mk==="no"||cr==="no")continue;type=cr==="traffic_signals"?"signals":"crossing"}
+      else if(t.highway==="traffic_signals")type="signals";
+      else if(t.highway==="give_way")type="give_way";
+      else if(t.highway==="stop")type="stop";
+      else if(t.railway)type="rail";
+      else if(t.traffic_calming&&t.traffic_calming!=="no"&&t.traffic_calming!=="island")type="calming";
+      else if(t.junction)type="roundabout";
+      else if(t.amenity)type="school";
+      else if(t.tunnel)type="tunnel";
+      if(type)C.feats[e.type[0]+e.id]={id:e.type[0]+e.id,type,lat:la,lon:lo,name:t.name||""};
+    }
+  }catch(e){}finally{clearTimeout(to);C.busy=false}
+}
+/* Fotobokser fra NVDB (lagres i 3 dager) */
+async function coachLoadAtk(){
+  try{const c=JSON.parse(localStorage.getItem("coach.atk")||"null");if(c&&Date.now()-c.t<3*864e5){C.atk=c.d;return}}catch(e){}
+  const pts=w=>{const n=(w||"").match(/-?\d+(?:\.\d+)?/g)||[],dim=/\bZ\b/.test(w)?3:2,o=[];for(let i=0;i+1<n.length;i+=dim){const a=+n[i],b=+n[i+1];o.push(a>50?[a,b]:[b,a])}return o};
+  const all=async id=>{let u="https://nvdbapiles.atlas.vegvesen.no/vegobjekter/api/v4/vegobjekter/"+id+"?inkluder=egenskaper,geometri&srid=4326&antall=1000",out=[];
+    for(let i=0;i<15&&u;i++){const r=await fetch(u);const j=await r.json();const o=j.objekter||[];out=out.concat(o);if(o.length<1000||!j.metadata||!j.metadata.neste)break;u=j.metadata.neste.href}return out};
+  try{const[a,s]=await Promise.all([all(162),all(823)]);const nm=o=>((o.egenskaper||[]).find(x=>x.navn==="Navn")||{}).verdi||"";
+    const d=[];for(const o of a){const p=pts(o.geometri&&o.geometri.wkt)[0];if(p)d.push({type:"atk",lat:p[0],lon:p[1],name:nm(o)})}
+    for(const o of s){const p=pts(o.geometri&&o.geometri.wkt);if(p.length){d.push({type:"satk",lat:p[0][0],lon:p[0][1],name:nm(o)});d.push({type:"satk",lat:p[p.length-1][0],lon:p[p.length-1][1],name:nm(o)})}}
+    C.atk=d.map((x,i)=>Object.assign(x,{id:"nv"+i}));try{localStorage.setItem("coach.atk",JSON.stringify({t:Date.now(),d:C.atk}))}catch(e){}}catch(e){C.atk=[]}
+}
+/* Ulykker, stengte veger og vegarbeid fra Statens vegvesen */
+async function coachLoadHaz(lat,lon){
+  const u="https://ogckart-sn1.atlas.vegvesen.no/wfs?service=wfs&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:4326&typeNames=datex_3_1:SituationSimple_v2&propertyName=RECORD_ID,SITUATION_TYPE,SECONDARY_TYPES,DESCRIPTION,LOCATION_DESCRIPTION,START_TIME,END_TIME,COORDINATES_FOR_DISPLAY_LATITUDE,COORDINATES_FOR_DISPLAY_LONGITUDE&_t="+Date.now();
+  try{const r=await fetch(u);const j=await r.json();const n=Date.now(),out=[];
+    for(const f of j.features||[]){const p=f.properties||{};const la=p.COORDINATES_FOR_DISPLAY_LATITUDE,lo=p.COORDINATES_FOR_DISPLAY_LONGITUDE;if(la==null)continue;
+      if(hav(lat,lon,la,lo)>60000)continue;const s=p.START_TIME?Date.parse(p.START_TIME):0,e=p.END_TIME?Date.parse(p.END_TIME):Infinity;if(s>n+3600e3||e<n)continue;
+      const t=((p.SITUATION_TYPE||"")+" "+(p.SECONDARY_TYPES||"")+" "+(p.DESCRIPTION||"")).toLowerCase();
+      const type=/accident|ulykke/.test(t)?"accident":/stengt|closed/.test(t)?"closed":/maintenance|construction|roadworks|vegarbeid/.test(t)?"works":null;
+      if(type)out.push({id:"h"+p.RECORD_ID,type,lat:la,lon:lo,name:p.LOCATION_DESCRIPTION||"",desc:p.DESCRIPTION||""})}
+    C.haz=out}catch(e){}
+}
+/* Vær fra Meteorologisk institutt: glatt føre-varsel */
+async function coachWeather(lat,lon){
+  try{const r=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`);const j=await r.json();
+    const ts=j.properties.timeseries[0].data,temp=ts.instant.details.air_temperature,pr=((ts.next_1_hours||{}).details||{}).precipitation_amount||0;
+    C.wx={temp,pr};
+    if(temp<=3){T.flags.cold=true;coachCard("cold",`${Math.round(temp)} °C – fare for glatt føre`,"Øk avstanden, brems tidlig og mykt. Kjenn på veggrepet på et trygt sted.");
+      coachSay(`Temperaturen er ${Math.round(temp)} grader. Det kan være glatt. Hold ekstra avstand og brems tidlig.`,true)}
+    else if(pr>0.5){coachCard("cold",`Nedbør (${pr.toLocaleString("nb-NO")} mm/t)`,"Våt veg gir lengre bremselengde. Hold minst 3 sekunders avstand.");coachSay("Det regner. Våt veg gir lengre bremselengde. Hold god avstand.",true)}
+  }catch(e){}
+}
+/* Mørkt ute? (solhøyde, regnet ut lokalt) */
+function sunAlt(lat,lon,d){const r=Math.PI/180,J=d/864e5+2440587.5-2451545,M=(357.5291+0.98560028*J)%360,
+  Cc=1.9148*Math.sin(M*r)+0.02*Math.sin(2*M*r),Lm=(M+Cc+180+102.9372)%360,dec=Math.asin(Math.sin(Lm*r)*Math.sin(23.44*r)),
+  ra=Math.atan2(Math.sin(Lm*r)*Math.cos(23.44*r),Math.cos(Lm*r)),th=(280.16+360.9856235*J+lon)*r,H=th-ra;
+  return Math.asin(Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos(H))/r}
+function coachStart(){C.feats={};C.fetchAt=null;C.haz=[];T.coach={};T.seen={};T.flags={};T.limits=[];
+  $("#lvCoach").classList.add("hidden");if(!C.atk)coachLoadAtk()}
+function coachFirstFix(lat,lon){
+  coachLoadHaz(lat,lon);coachWeather(lat,lon);
+  if(sunAlt(lat,lon,Date.now())<-4){T.flags.dark=true;setTimeout(()=>{coachCard("dark","Mørkekjøring","Bruk fjernlys når det er trygt. Blend ned i god tid for møtende og når du kjører bak noen.");
+    coachSay("Det er mørkt. Bruk fjernlys når det er trygt, og blend ned i god tid for møtende.",true)},4000)}}
+function coachPos(lat,lon,v,hd){
+  if(!T||!T.coach)return;
+  if(!T.firstFix){T.firstFix=true;coachFirstFix(lat,lon)}
+  if(!C.fetchAt||(hav(C.fetchAt[0],C.fetchAt[1],lat,lon)>450&&Date.now()-C.fetchT>8000)||Date.now()-C.fetchT>120000)coachFetch(lat,lon);
+  if(Date.now()-(C.hazT||0)>300000&&T.firstFix){C.hazT=Date.now();if(C.hazT-T.start>60000)coachLoadHaz(lat,lon)}
+  const trig=Math.max(70,Math.min(400,(v||0)*8));
+  const list=Object.values(C.feats).concat(C.haz,(C.atk||[]).filter(a=>Math.abs(a.lat-lat)<0.06&&Math.abs(a.lon-lon)<0.12));
+  let best=null;
+  for(const f of list){if(T.seen[f.id])continue;const d=hav(lat,lon,f.lat,f.lon);
+    const far=f.type==="accident"||f.type==="closed"?2500:f.type==="satk"||f.type==="atk"?Math.max(500,trig*1.6):f.type==="school"?Math.min(trig,220):trig;
+    if(d>far)continue;
+    const ahead=hd==null?d<60:(d<35||coachAngDiff(bearing(lat,lon,f.lat,f.lon),hd)<=(f.type==="school"?70:38));
+    if(!ahead)continue;if(f.type==="school"){const h=new Date().getHours(),wd=new Date().getDay();if(h<7||h>17||wd===0||wd===6)continue}
+    if(!best||d<best.d)best={f,d}}
+  if(best){const f=best.f,ty=COACH_TYPES[f.type];T.seen[f.id]=1;T.coach[f.type]=(T.coach[f.type]||0)+1;
+    const dm=best.d<100?"":(" om "+Math.round(best.d/50)*50+" meter");
+    coachCard(f.type,ty.n+(best.d>=100?" · "+Math.round(best.d/10)*10+" m":""),f.desc?f.desc.slice(0,140):(ty.sub||f.name));
+    coachSay(ty.say.replace(" foran."," foran"+dm+".").replace(" meldt foran."," meldt foran"+dm+"."))}
+  if(C.lastCard&&Date.now()-C.lastCard>15000){$("#lvCoach").classList.add("hidden");C.lastCard=0}
+}
+function coachLimit(lim){if(!T||!T.coach||!lim)return;T.limits.push(lim);if(T.lastLimitSaid===lim)return;T.lastLimitSaid=lim;
+  coachCard("limit","Fartsgrense "+lim,lim<=30?"Ofte boligområde eller skole. Se etter barn.":lim>=90?"Hold minst 3 sekunders avstand.":"Fartsgrensen er maks – ikke et mål.",lim);
+  coachSay("Fartsgrense "+lim)}
+function coachSkills(){const s=new Set();if(!T.coach)return[];
+  for(const k in T.coach){const sk=COACH_TYPES[k]&&COACH_TYPES[k].skill;if(sk)s.add(sk)}
+  if(T.flags.dark)s.add("morke");if(T.flags.cold)s.add("glatt");
+  if(T.limits.some(l=>l>=90))s.add("motorvei");if(T.limits.some(l=>l>=70&&l<90))s.add("landevei");
+  if((T.coach.crossing||0)+(T.coach.signals||0)>=4)s.add("ko");return[...s]}
+
+/* ============ Før du kjører ============ */
+const PRECHECK=[
+ ["L-skiltet (øvelseskjøring) er festet bak på bilen","Påbudt ved øvelseskjøring."],
+ ["Ledsager er med","Minst 25 år og har hatt førerkort for bil sammenhengende i minst 5 år."],
+ ["Sete, ratt og speil er stilt inn","Du skal nå pedalene helt ned og se bakover i alle speil uten å flytte hodet mye."],
+ ["Alle har på bilbelte","Føreren har ansvar for at passasjerer under 15 år er sikret."],
+ ["Lysene er på","I Norge skal du alltid kjøre med lys, også om dagen."],
+ ["Telefonen står i holder, og ledsageren styrer appen","Du har ikke lov til å bruke håndholdt mobil mens du kjører."],
+ ["Ruta er avtalt","Bestem hva dere skal øve på i dag, så blir økta mer lærerik."]];
+function preCheck(){
+  openSheet(`<h2 style="margin-top:0">Før du kjører</h2><p class="small mute" style="margin-top:0">Gå gjennom lista sammen med ledsageren.</p>
+   <div class="pc">${PRECHECK.map((p,i)=>`<label><input type="checkbox" data-pc="${i}"><span><b>${esc(p[0])}</b><br><span class="mute small">${esc(p[1])}</span></span></label>`).join("")}</div>
+   <div class="row" style="margin-top:14px"><button class="ghost" id="cNo">Avbryt</button><button class="primary" id="cOk">Start økt</button></div>`);
+  $("#cNo").onclick=closeSheet;$("#cOk").onclick=()=>{closeSheet();startTrip()};
+}
+/* ============ Selve turen ============ */
+let T=null, watchId=null, clock=null, wake=null, prev=null, lastLimitAt=null, limitBusy=false;
+async function startTrip(){
+  if(!("geolocation" in navigator)){toastMsg("Denne nettleseren har ikke GPS-tilgang.");return;}
+  T={id:"t"+Date.now(), start:Date.now(), end:Date.now(), dist:0, maxSpeed:0, events:[], route:[], skills:[], note:"", limit:null, overSince:null, overFlagged:false, cool:{}};
+  prev=null; lastLimitAt=null; coachStart();
+  $("#live").classList.remove("hidden"); $("#nav").classList.add("hidden");
+  ["#lvBrake","#lvAcc","#lvTurn","#lvOver"].forEach(s=>$(s).textContent="0");
+  $("#lvScore").textContent="100"; $("#lvSpeed").innerHTML="0<small>km/t</small>"; setSign(null);
+  $("#lvGps").textContent="Venter på GPS …";
+  liveMapStart();
+  if(S.settings.wake && "wakeLock" in navigator){try{wake=await navigator.wakeLock.request("screen");}catch(e){}}
+  say("Økta har startet. God tur!");
+  watchId=navigator.geolocation.watchPosition(onPos,onGpsErr,{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+  clock=setInterval(()=>{$("#lvTime").textContent=fmtDur((Date.now()-T.start)/1000);},1000);
+}
+document.addEventListener("visibilitychange",async()=>{
+  if(document.visibilityState==="visible"&&T&&S.settings.wake&&"wakeLock" in navigator){try{wake=await navigator.wakeLock.request("screen");}catch(e){}}
+});
+function onGpsErr(e){
+  const m={1:"GPS-tilgang ble nektet. Slå på Stedstjenester for Safari.",2:"Finner ikke posisjon …",3:"GPS svarer tregt …"}[e.code]||"GPS-feil";
+  $("#lvGps").textContent=m;
+  if(e.code===1&&!onGpsErr.shown){ onGpsErr.shown=true;
+    openSheet(`<h2 style="margin-top:0">📍 Får ikke bruke GPS</h2>
+     <p><b>Åpner du appen inne i Claude?</b> Der er GPS og kart alltid blokkert. Bruk lenken ilievskism.github.io/lappen i Safari.</p>
+     <p><b>Er du allerede i Safari?</b> Gå til Innstillinger → Personvern og sikkerhet → Stedstjenester → Safari-nettsteder → «Ved bruk av appen» og slå på «Presis posisjon». Last siden på nytt.</p>
+     <button class="wide" id="cNo">OK</button>`);
+    $("#cNo").onclick=()=>{closeSheet();};
+  }
+}
+function setSign(l){const s=$("#lvSign"); if(!S.settings.limits){s.classList.add("hidden");return;} s.classList.remove("hidden");
+  if(l){s.classList.remove("unk");s.textContent=l;}else{s.classList.add("unk");s.textContent="?";}}
+function addEvent(type,lat,lon,extra){
+  const now=Date.now(); if(T.cool[type]&&now-T.cool[type]<TH.cooldown*1000)return;
+  T.cool[type]=now; const ev=Object.assign({type,t:now,lat,lon},extra||{}); T.events.push(ev); liveMapEvent(ev);
+  const c=counts(T); $("#lvBrake").textContent=c.brake;$("#lvAcc").textContent=c.accel;$("#lvTurn").textContent=c.turn;$("#lvOver").textContent=c.speed;
+  T.score=scoreOf(T); $("#lvScore").textContent=T.score; flash(type); say(EV[type].say);
+}
+function onPos(p){
+  const c=p.coords, acc=c.accuracy||99, t=p.timestamp||Date.now();
+  $("#lvGps").textContent=acc<=15?"GPS: god":acc<=30?"GPS: ok":"GPS: svak ("+Math.round(acc)+" m)";
+  if(acc>35) return;
+  const lat=c.latitude, lon=c.longitude;
+  liveMapPos(lat,lon);
+  let v=(c.speed!=null&&c.speed>=0)?c.speed:null, hd=(c.heading!=null&&!isNaN(c.heading)&&c.heading>=0)?c.heading:null;
+  if(prev){
+    const dt=(t-prev.t)/1000; if(dt<=0.2) return;
+    const d=hav(prev.lat,prev.lon,lat,lon);
+    if(v==null) v=d/dt;
+    if(hd==null&&d>4) hd=bearing(prev.lat,prev.lon,lat,lon);
+    if(v>1.2&&d>2&&d<dt*70) T.dist+=d;           // ignorer GPS-hopp og stillestående drift
+    if(dt<=3.5){
+      const a=(v-prev.v)/dt;
+      if(a<=TH.brake&&prev.v>4) addEvent("brake",lat,lon,{v:v*3.6,a});
+      else if(a>=TH.accel&&v>3) addEvent("accel",lat,lon,{v:v*3.6,a});
+      if(hd!=null&&prev.hd!=null&&v>5&&prev.v>5){
+        let dh=hd-prev.hd; dh=((dh+540)%360)-180;
+        const lat_a=v*Math.abs(dh*Math.PI/180)/dt;
+        if(lat_a>=TH.turn&&Math.abs(dh)<120) addEvent("turn",lat,lon,{v:v*3.6,a:lat_a});
+      }
+    }
+  } else if(v==null) v=0;
+  const kmh=v*3.6; T.maxSpeed=Math.max(T.maxSpeed,kmh);
+  $("#lvSpeed").innerHTML=Math.round(kmh)+"<small>km/t</small>";
+  // fartsgrense
+  if(S.settings.limits){
+    if(T.limit&&kmh>T.limit+TH.overKmh){
+      if(!T.overSince)T.overSince=t;
+      if(!T.overFlagged&&(t-T.overSince)/1000>=TH.overSec){T.overFlagged=true;T.cool.speed=0;addEvent("speed",lat,lon,{v:kmh,limit:T.limit});}
+    } else if(!T.limit||kmh<T.limit+2){T.overSince=null;T.overFlagged=false;}
+    $("#lvSpeed").classList.toggle("over",!!(T.limit&&kmh>T.limit+TH.overKmh));
+    if(!limitBusy&&(!lastLimitAt||(t-lastLimitAt.t>10000&&hav(lastLimitAt.lat,lastLimitAt.lon,lat,lon)>120))){
+      lastLimitAt={t,lat,lon}; lookupLimit(lat,lon,hd);
+    }
+  }
+  if(!T.route.length||hav(T.route[T.route.length-1][0],T.route[T.route.length-1][1],lat,lon)>15)
+    T.route.push([+lat.toFixed(5),+lon.toFixed(5)]);
+  prev={t,lat,lon,v,hd}; T.end=Date.now();
+  try{coachPos(lat,lon,v,hd)}catch(e){}
+  $("#lvKm").textContent=fmtKm(T.dist)+" km";
+}
+function parseLimit(s){
+  if(!s)return null; s=String(s).trim().toLowerCase();
+  if(/mph/.test(s))return Math.round(parseFloat(s)*1.609);
+  const n=parseInt(s,10); if(!isNaN(n))return n;
+  if(s==="no:urban")return 50; if(s==="no:rural")return 80; if(s==="no:motorway")return 90;
+  return null;
+}
+async function lookupLimit(lat,lon,hd){
+  limitBusy=true;
+  const q=`[out:json][timeout:8];way(around:20,${lat},${lon})[highway][highway!~"footway|cycleway|path|steps|service|track"];out tags geom;`;
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),9000);
+  try{
+    const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(q),
+      headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctl.signal});
+    const j=await r.json(); let best=null,bestScore=1e9;
+    for(const w of j.elements||[]){
+      if(!w.geometry||w.geometry.length<2)continue;
+      for(let i=0;i<w.geometry.length-1;i++){
+        const A=w.geometry[i],B=w.geometry[i+1];
+        const d=(hav(lat,lon,A.lat,A.lon)+hav(lat,lon,B.lat,B.lon))/2;
+        let pen=0; if(hd!=null){let dh=Math.abs(((bearing(A.lat,A.lon,B.lat,B.lon)-hd+540)%360)-180);dh=Math.min(dh,180-dh);pen=dh*0.5;}
+        if(d+pen<bestScore){bestScore=d+pen;best=w;}
+      }
+    }
+    const lim=best?parseLimit(best.tags.maxspeed||best.tags["maxspeed:forward"]):null;
+    if(T){ if(lim!==T.limit){T.overSince=null;T.overFlagged=false;try{coachLimit(lim)}catch(e){}} T.limit=lim; setSign(lim); }
+  }catch(e){ /* ingen nett – prøv igjen senere */ }
+  finally{clearTimeout(to);limitBusy=false;}
+}
+$("#lvStop").onclick=()=>confirmBox("Avslutte økta?","Turen blir lagret og du får en oppsummering.","Avslutt",stopTrip);
+function stopTrip(){
+  if(watchId!=null)navigator.geolocation.clearWatch(watchId); watchId=null; clearInterval(clock);
+  try{wake&&wake.release();}catch(e){} wake=null; liveMapStop();
+  $("#live").classList.add("hidden"); $("#nav").classList.remove("hidden");
+  T.end=Date.now(); T.score=scoreOf(T);
+  const keep={id:T.id,start:T.start,end:T.end,dist:Math.round(T.dist),maxSpeed:T.maxSpeed,events:T.events,route:T.route,skills:coachSkills(),coach:T.coach||{},flags:T.flags||{},note:"",score:T.score};
+  S.trips.push(keep); T=null;
+  if(!save()) { S.trips[S.trips.length-1].route=[]; save(); }
+  say("Økta er ferdig. Du fikk "+keep.score+" poeng.");
+  go("trip",keep.id);
+}
+/* ============ Demo ============ */
+function makeDemo(){
+  const start=Date.now()-28*60000; let lat=59.9139,lon=10.7522; const route=[]; const events=[];
+  let ang=Math.random()*360;
+  for(let i=0;i<140;i++){ang+=(Math.random()-0.5)*40; lat+=Math.cos(ang*Math.PI/180)*0.0006; lon+=Math.sin(ang*Math.PI/180)*0.0011; route.push([+lat.toFixed(5),+lon.toFixed(5)]);}
+  const types=["brake","accel","turn","speed","brake","turn"];
+  const n=Math.floor(Math.random()*4);
+  for(let i=0;i<n;i++){const k=Math.floor(Math.random()*route.length);const ty=types[Math.floor(Math.random()*types.length)];
+    events.push({type:ty,t:start+k/route.length*28*60000,lat:route[k][0],lon:route[k][1],v:ty==="speed"?58:40,limit:ty==="speed"?50:undefined});}
+  events.sort((a,b)=>a.t-b.t);
+  let dist=0; for(let i=1;i<route.length;i++)dist+=hav(route[i-1][0],route[i-1][1],route[i][0],route[i][1]);
+  const t={id:"d"+Date.now(),start,end:Date.now(),dist:Math.round(dist),maxSpeed:72,events,route,skills:["tettbygd","rundkjoring"],note:"",demo:true};
+  t.score=scoreOf(t); S.trips.push(t); save();
+}
+render();
+</script>
+</body>
+</html>

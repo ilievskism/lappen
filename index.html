@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lappen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lappen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rolig og oppmuntrende lærer; IDEA: et skiltkart – hver modul er et skilt du kjører mot;
+   COLOUR/TYPE: vegskilt-blå, skiltgul, hvit; Barlow Condensed (skilt-aktig) + Barlow; LAYOUT: én kolonne, store trykkflater */
+:root{--bg:#0b1a3a;--card:#13285a;--card2:#1a3370;--line:#2a4688;--ink:#fff;--mut:#b9c6e6;--yel:#ffd21f;--red:#e3262b;--grn:#36c26b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,-apple-system,sans-serif;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:"Barlow Condensed",sans-serif;margin:0;line-height:1.05}
+h1{font-size:44px;display:flex;align-items:center;gap:12px}
+h1 .l{width:46px;height:46px;border-radius:10px;background:var(--yel);color:var(--red);display:grid;place-items:center;border:3px solid #111;font-size:34px}
+h2{font-size:22px;margin:10px 0 0}
+.sub{color:var(--mut);margin:-6px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.st b{display:block;font:700 28px/1 "Barlow Condensed",sans-serif}
+.st span{font-size:13px;color:var(--mut)}
+.tiles{display:grid;gap:10px}
+.tile{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;min-height:84px}
+.tile:hover,.tile:focus-visible{background:var(--card2);outline:none;border-color:var(--yel)}
+.tile svg{width:56px;height:56px;flex:none}
+.tile b{font:700 22px/1.1 "Barlow Condensed",sans-serif;display:block}
+.tile span{color:var(--mut);font-size:14px;line-height:1.35}
+.tile .go{margin-left:auto;font-size:26px;color:var(--mut)}
+.tile.main{background:var(--yel);color:#111;border-color:var(--yel)}
+.tile.main span,.tile.main .go{color:#333}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.tip b{font:700 20px/1.15 "Barlow Condensed",sans-serif;display:block;margin-bottom:4px}
+.tip p{margin:0;color:#dde5f7}
+.tiprow{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--mut);font-size:13px}
+button{font:inherit;color:inherit;cursor:pointer}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px}
+.ghost:focus-visible{outline:2px solid var(--yel)}
+ul.src{margin:6px 0 0;padding-left:18px;color:#dde5f7;font-size:14px}
+ul.src li{margin:4px 0}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:420px){h1{font-size:38px}.st b{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="l" aria-hidden="true">L</span>Lappen</h1>
+  <p class="sub" id="hello">Alt du trenger for å ta lappen, på ett sted.</p>
+
+  <div class="stats" id="stats">
+    <div class="st"><b id="sTeori">–</b><span>teorispørsmål sitter</span></div>
+    <div class="st"><b id="sKm">–</b><span>km øvelseskjøring</span></div>
+    <div class="st"><b id="sTrinn">–</b><span>punkter sitter i Trinnsjekk</span></div>
+  </div>
+
+  <div class="tiles">
+    <a class="tile main" href="ovelse.html">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#1452b8" stroke="#111" stroke-width="3"/><path d="M14 40h36l-4-12H18z" fill="#fff"/><circle cx="21" cy="42" r="4" fill="#111"/><circle cx="43" cy="42" r="4" fill="#111"/></svg>
+      <div><b>Kjøretur med coach</b><span id="tKj">GPS-tur med poeng. Coachen sier fra om gangfelt, rundkjøringer, vikeplikt, fartsgrenser og mer.</span></div><span class="go" aria-hidden="true">›</span></a>
+    <a class="tile" href="teori.html">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="8" width="52" height="48" rx="6" fill="#fff"/><path d="M14 20h36M14 30h28M14 40h32" stroke="#1452b8" stroke-width="4" stroke-linecap="round"/><circle cx="48" cy="46" r="9" fill="#36c26b"/><path d="M44 46l3 3 6-6" stroke="#fff" stroke-width="3" fill="none"/></svg>
+      <div><b>Teoriprøve</b><span id="tTe">Dine 184 spørsmål. Dagens økt, prøveeksamen og huskeregler.</span></div><span class="go" aria-hidden="true">›</span></a>
+    <a class="tile" href="teori.html#skilt">
+      <svg viewBox="0 0 64 58" aria-hidden="true"><path d="M32 3 61 54H3Z" fill="#ffd21f" stroke="#e3262b" stroke-width="6" stroke-linejoin="round"/><path d="M32 20v16" stroke="#111" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="44" r="3" fill="#111"/></svg>
+      <div><b>Skilt-leksikon</b><span>Alle skiltene fra spørsmålene dine, med riktig svar og søk.</span></div><span class="go" aria-hidden="true">›</span></a>
+    <a class="tile" href="trinn.html">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="6" width="48" height="52" rx="6" fill="#fff"/><path d="M16 20l4 4 8-8M16 36l4 4 8-8" stroke="#36c26b" stroke-width="4" fill="none"/><path d="M34 20h14M34 36h14M16 50h32" stroke="#1452b8" stroke-width="4" stroke-linecap="round"/></svg>
+      <div><b>Trinnsjekk</b><span>Sjekkliste for trinn 2 og 3, med det du må øve mer på.</span></div><span class="go" aria-hidden="true">›</span></a>
+    <a class="tile" href="https://ilievskism.github.io/veikontroll-live/">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="8" fill="#16191c" stroke="#e3262b" stroke-width="3"/><circle cx="32" cy="32" r="8" fill="#e3262b"/><path d="M14 32a18 18 0 0 1 36 0" stroke="#fff" stroke-width="3" fill="none"/></svg>
+      <div><b>Veikontroll Live</b><span>Politiloggen, trafikkmeldinger, webkamera og kjøremodus.</span></div><span class="go" aria-hidden="true">›</span></a>
+  </div>
+
+  <h2>Dagens tips</h2>
+  <div class="card tip" aria-live="polite">
+    <b id="tipT"></b><p id="tipP"></p>
+    <div class="tiprow"><span id="tipN"></span><button class="ghost" id="tipNext">Neste tips</button></div>
+  </div>
+
+  <h2>Dette bruker appen</h2>
+  <div class="card">
+    <p style="margin:0">Bare lovlige, gratis og åpne kilder:</p>
+    <ul class="src">
+      <li><b>OpenStreetMap</b>: gangfelt, lyskryss, rundkjøringer, vikeplikt, stopp, planoverganger, fartsdumper, skoler, tunneler og fartsgrenser.</li>
+      <li><b>Statens vegvesen</b>: fotobokser (ATK), streknings-ATK, ulykker, stengte veger og vegarbeid.</li>
+      <li><b>Meteorologisk institutt</b>: temperatur og nedbør, for varsel om glatt føre.</li>
+      <li><b>Kartverket</b>: kartet.</li>
+    </ul>
+    <p class="note" style="margin-bottom:0">Radarvarslere er forbudt i Norge. Denne appen bruker ingen. Skiltene på vegen gjelder alltid foran appen. Fest telefonen før dere kjører, og la ledsageren styre den.</p>
+  </div>
+  <p class="note">Alt lagres bare på denne telefonen. Du kan ta sikkerhetskopi av kjøreturene under Meny i Kjøretur.</p>
+</div>
+
+<script>
+{
+const TIPS=[
+ ["Promillegrensen er 0,2","Det gjelder også dagen derpå. Kroppen forbrenner alkohol i et nesten fast tempo, og søvn eller kaffe gjør det ikke raskere."],
+ ["Fartsgrense uten skilt","50 km/t i tettbygd strøk og 80 km/t utenfor, hvis ingen skilt sier noe annet."],
+ ["3-sekundersregelen","Når bilen foran passerer et fast punkt, tell «tusen og én, tusen og to, tusen og tre». Er du der før du er ferdig, ligger du for tett. Doble avstanden på glatt eller våt veg."],
+ ["Meter per sekund","Del farten på 3,6. I 50 km/t kjører du ca. 14 meter hvert sekund, i 80 km/t ca. 22 meter."],
+ ["Dobbel fart, firedobbel bremselengde","Bremselengden øker med kvadratet av farten. Fra 40 til 80 km/t blir den fire ganger så lang."],
+ ["Reaksjonslengde","Regn ca. 1 sekund før du i det hele tatt begynner å bremse. Tommelfingerregel: fart delt på 10, ganger 3, gir meter."],
+ ["Lys på, alltid","I Norge skal du alltid kjøre med lys, også midt på dagen."],
+ ["Ingen håndholdt mobil","Det er forbudt å bruke håndholdt mobil mens du kjører, også når du står i kø eller på rødt lys."],
+ ["Mønsterdybde","Minst 3 mm om vinteren og 1,6 mm om sommeren."],
+ ["Ved en ulykke","Sikre stedet, varsle og hjelp skadde. Nødnummer: 110 brann, 112 politi, 113 ambulanse."],
+ ["Påbudt utstyr","Refleksvest og varseltrekant skal være i bilen. Ha vesten innen rekkevidde fra førersetet."],
+ ["Høyreregelen","I kryss uten skilt har du vikeplikt for trafikk som kommer fra høyre."],
+ ["Rundkjøring","Du har vikeplikt for dem som allerede er i rundkjøringen. Blink til høyre før avkjøringen du skal ta."],
+ ["Gangfelt","Du har vikeplikt for gående som er i gangfeltet eller på vei ut i det. Se etter dem i god tid."],
+ ["Speil, blinklys, blindsone","Ved feltskifte og sving: se i speilet, blink, sjekk blindsonen over skulderen, og skift jevnt."],
+ ["Brann i tunnel","Kjør ut hvis du kan. Hvis ikke: stopp, slå av motoren, la nøkkelen stå, og gå til nærmeste nødutgang."],
+ ["Barn i bil","Barn under 135 cm skal sikres i godkjent barnesikringsutstyr. Føreren har ansvar for passasjerer under 15 år."],
+ ["Ledsager","Ledsageren må være minst 25 år og ha hatt førerkort for bil sammenhengende i minst 5 år."],
+ ["Øvelseskjøring","Du kan øvelseskjøre fra du er 16 år, når trafikalt grunnkurs er fullført. L-skiltet skal sitte bak på bilen."],
+ ["Fjernlys","Bruk fjernlys når det er trygt. Blend ned i god tid for møtende og når du kjører rett bak noen."],
+ ["Planovergang","Kjør aldri ut på sporet hvis du ikke kommer helt over på andre siden."],
+ ["Stoppskilt","Full stopp, også når vegen er tom. Stopp ved stopplinja, eller der du ser inn i krysset hvis det ikke er noen linje."]];
+let ti=Math.floor(Date.now()/864e5)%TIPS.length;
+const showTip=()=>{document.getElementById("tipT").textContent=TIPS[ti][0];document.getElementById("tipP").textContent=TIPS[ti][1];
+  document.getElementById("tipN").textContent=`Tips ${ti+1} av ${TIPS.length}`};
+document.getElementById("tipNext").onclick=()=>{ti=(ti+1)%TIPS.length;showTip()};
+showTip();
+
+const get=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+const today=new Date().toISOString().slice(0,10);
+const te=get("lappen-v1");
+if(te&&te.box){const v=Object.values(te.box);const ok=v.filter(x=>x.b>=4).length,due=v.filter(x=>x.d&&x.d<=today).length;
+  document.getElementById("sTeori").textContent=ok+"/184";
+  document.getElementById("tTe").textContent=`${v.length} av 184 påbegynt. ${due?due+" klare til repetisjon i dag.":"Ingen til repetisjon i dag – ta nye spørsmål."}`}
+else document.getElementById("sTeori").textContent="0/184";
+const ov=get("ovelseskjoring.v1");
+if(ov&&ov.trips){const km=ov.trips.reduce((s,t)=>s+(t.dist||0),0)/1000;document.getElementById("sKm").textContent=km.toLocaleString("nb-NO",{maximumFractionDigits:1});
+  const last=ov.trips[ov.trips.length-1];if(last)document.getElementById("tKj").textContent=`${ov.trips.length} turer. Siste tur: ${last.score} poeng. Coachen sier fra om gangfelt, rundkjøringer, vikeplikt og fartsgrenser.`}
+else document.getElementById("sKm").textContent="0";
+const tr=get("trinnsjekk-v1");
+document.getElementById("sTrinn").textContent=tr&&tr.r?Object.values(tr.r).filter(x=>x===3).length:"0";
+const h=new Date().getHours();document.getElementById("hello").textContent=(h<10?"God morgen!":h<18?"Hei!":"God kveld!")+" Alt du trenger for å ta lappen, på ett sted.";
+}
+</script>
+</body>
+</html>

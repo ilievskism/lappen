@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trinnsjekk trinn 2–3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, calm and clear, built for a nervous learner driver
+   IDEA a Norwegian road sign + the road to the trinnvurdering; ratings are traffic lights
+   PICTURE an asphalt road band where the car drives toward the assessment flag as items turn green
+   COLOUR sign blue ground band, asphalt grey, sign yellow accent, red/amber/green for ratings
+   TYPE Overpass 800 (highway lettering) + Overpass
+   LAYOUT phone first: blue header with trinn switch, road band, checklist, bottom tab bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e151e);--ink:light-dark(#0d1b2a,#edf2f7);--mut:light-dark(#4b5b6c,#a9b6c4);--line:light-dark(#dde4ec,#253242);--soft:light-dark(#f1f5f9,#152131);--blue:light-dark(#0b4ea2,#123f7c);--yel:#ffcc00;--asph:#2a2f37;--red:#d7263d;--amb:#e59400;--grn:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:var(--blue);color:#fff;padding:18px 0 14px}
+h1{font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.sub{margin:4px 0 14px;color:#dbe7ff;font-size:15px}
+.seg{display:flex;background:rgba(0,0,0,.25);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:#fff;font-weight:800;font-size:17px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--yel);color:#111}
+.road{background:var(--asph);color:#fff;padding:16px 0 14px}
+.track{position:relative;height:62px;margin:6px 0 8px;border-radius:8px;background:#3a404a}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,#f4f4f4 0 22px,transparent 22px 40px);opacity:.75}
+.trail{position:absolute;left:0;top:0;bottom:0;border-radius:8px 0 0 8px;background:linear-gradient(90deg,rgba(31,157,85,.25),rgba(31,157,85,.65));transition:width .6s ease}
+.car{position:absolute;top:50%;width:64px;height:34px;margin:-17px 0 0 -4px;transition:left .6s ease}
+.flag{position:absolute;right:8px;top:8px;bottom:8px;width:26px}
+.rstat{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.big{font-weight:800;font-size:clamp(28px,7vw,40px);line-height:1}
+.rstat span{white-space:nowrap;font-size:15px;color:#d5dae1}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
+main{padding:18px 0 8px}
+.info{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin-bottom:18px}
+.info summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.info p,.info li{margin:6px 0;font-size:16px}
+.info ul{padding-left:20px;margin:6px 0 12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sec{margin:0 0 22px}
+.sech{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:3px solid var(--ink);padding-bottom:4px;margin-bottom:4px}
+.sech h2{font-size:21px;font-weight:800;margin:0;line-height:1.2}
+.sech small{color:var(--mut);white-space:nowrap;font-size:14px}
+.item{border-bottom:1px solid var(--line);padding:10px 0}
+.irow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ttl{flex:1 1 220px;text-align:left;background:none;border:0;padding:6px 0;cursor:pointer;font-weight:600;font-size:17px;line-height:1.3;display:flex;gap:8px;align-items:flex-start}
+.ttl .lamp{flex:none;width:12px;height:12px;border-radius:50%;margin-top:5px;background:var(--line)}
+.det{color:var(--mut);margin:2px 0 4px 20px;font-size:16px}
+.rate{display:flex;gap:6px;flex:none}
+.rate button{min-width:64px;min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;font-weight:600}
+.rate button[data-v="1"][aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.rate button[data-v="2"][aria-pressed=true]{background:var(--amb);border-color:var(--amb);color:#111}
+.rate button[data-v="3"][aria-pressed=true]{background:var(--grn);border-color:var(--grn);color:#fff}
+.l1{background:var(--red)!important}.l2{background:var(--amb)!important}.l3{background:var(--grn)!important}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--blue);color:#fff;font-weight:800;font-size:16px;cursor:pointer}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.warn{background:var(--red)}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.card{border:3px solid var(--ink);border-radius:18px;padding:20px;margin:6px 0 16px;background:var(--bg)}
+.card .k{color:var(--mut);font-size:15px;margin:0 0 6px}
+.card h3{font-size:clamp(24px,5vw,32px);line-height:1.1;margin:0 0 10px;font-weight:800}
+.card p{margin:0 0 16px;font-size:17px}
+.bigrate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bigrate button{min-height:64px;border-radius:14px;border:0;font-weight:800;font-size:16px;cursor:pointer;color:#fff}
+.pbar{height:8px;border-radius:4px;background:var(--line);margin:0 0 14px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--yel)}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:17px}
+.chk input{width:24px;height:24px;flex:none;margin-top:1px;accent-color:var(--grn)}
+.chk.on span{color:var(--mut);text-decoration:line-through}
+textarea{width:100%;min-height:120px;font:16px/1.5 Overpass,system-ui,sans-serif;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.toggle{display:flex;gap:12px;align-items:center;min-height:48px;font-size:17px;cursor:pointer}
+.toggle input{width:24px;height:24px;accent-color:var(--blue)}
+.empty{background:var(--soft);border-radius:14px;padding:18px;color:var(--mut)}
+h2.pg{font-size:26px;font-weight:800;margin:0 0 6px;line-height:1.15}
+.lead{color:var(--mut);margin:0 0 14px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 4px}
+nav button{border:0;background:none;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;cursor:pointer;color:var(--mut)}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--ink);font-weight:800}
+nav button[aria-current=page] svg{color:var(--blue)}
+.src{font-size:13px;color:var(--mut);margin-top:22px}
+.src a{color:inherit}
+@media(prefers-reduced-motion:reduce){.trail,.car{transition:none}}
+@media(max-width:480px){.rate button{min-width:58px}.ttl{flex-basis:100%}.rate{width:100%}.rate button{flex:1}}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<script src="shared.js"></script>
+<header><div class="wrap">
+  <h1>Trinnsjekk</h1>
+  <p class="sub">Sjekk deg selv før trinnvurderingen. Rødt = må øve, gult = nesten, grønt = sitter.</p>
+  <div class="seg" role="group" aria-label="Velg trinn">
+    <button id="s2" data-tr="2">Trinn 2</button>
+    <button id="s3" data-tr="3">Trinn 3</button>
+  </div>
+</div></header>
+
+<section class="road" aria-label="Fremgang"><div class="wrap">
+  <div class="track" id="track">
+    <div class="trail" id="trail"></div>
+    <svg class="flag" viewBox="0 0 26 46" aria-hidden="true"><rect x="2" y="2" width="3" height="42" fill="#ddd"/><g><rect x="5" y="2" width="20" height="16" fill="#fff"/><rect x="5" y="2" width="5" height="4" fill="#111"/><rect x="15" y="2" width="5" height="4" fill="#111"/><rect x="10" y="6" width="5" height="4" fill="#111"/><rect x="20" y="6" width="5" height="4" fill="#111"/><rect x="5" y="10" width="5" height="4" fill="#111"/><rect x="15" y="10" width="5" height="4" fill="#111"/><rect x="10" y="14" width="5" height="4" fill="#111"/><rect x="20" y="14" width="5" height="4" fill="#111"/></g></svg>
+    <svg class="car" id="car" viewBox="0 0 64 34" aria-hidden="true"><ellipse cx="32" cy="31" rx="27" ry="3" fill="#000" opacity=".35"/><path d="M6 22c0-4 2-6 6-7l8-7c2-2 4-3 7-3h12c3 0 5 1 7 3l6 7c5 1 7 3 7 7v3c0 1-1 2-2 2H8c-1 0-2-1-2-2z" fill="#ffcc00"/><path d="M6 22c0-1 0-2 1-3h50c1 1 1 2 1 3v3c0 1-1 2-2 2H8c-1 0-2-1-2-2z" fill="#e0a800"/><path d="M22 9h9v7H16zM34 9h7l6 7H34z" fill="#9fd3ff"/><path d="M22 9h3l-5 7h-4z" fill="#d6eeff"/><circle cx="18" cy="27" r="5" fill="#111"/><circle cx="18" cy="27" r="2" fill="#bbb"/><circle cx="46" cy="27" r="5" fill="#111"/><circle cx="46" cy="27" r="2" fill="#bbb"/><rect x="55" y="18" width="4" height="3" rx="1" fill="#fff"/></svg>
+  </div>
+  <div class="rstat" id="rstat"></div>
+</div></section>
+
+<main><div class="wrap" id="view"></div></main>
+
+<nav aria-label="Hovedmeny"><div class="wrap">
+  <button data-tab="liste" id="n1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>Sjekkliste</button>
+  <button data-tab="runde" id="n2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M4.5 16.5l5.4-3M19.5 16.5l-5.4-3"/></svg>Prøverunde</button>
+  <button data-tab="ov" id="n3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>Øv på</button>
+  <button data-tab="dagen" id="n4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg>Dagen</button>
+</div></nav>
+
+<script>
+{
+const T={
+2:{mal:'Bilbehandlingen skal gå av seg selv, så oppmerksomheten kan flyttes fra egen bil til trafikken rundt deg.',
+info:['Du kjører og har en samtale med trafikklæreren. Læreplanen beskriver ca. 45 minutter. Spør trafikkskolen hvor lang deres time er.','Du vurderer deg selv først. Deretter gir læreren en tilråding om du er klar for trinn 3, eller bør øve mer på trinn 2.','Trinnvurderingen tas på trafikkskole og meldes inn til Statens vegvesen.'],
+ser:['Observasjon og tegn ved igangsetting, stans og sving i kryss','Start på rett vei, øke farten, gire opp og holde stø kurs til ca. 60 km/t','Bremse og stanse behagelig ved et bestemt punkt','Start i motbakke og utforbakke, gire opp og ned, stanse i bakke','Gire ned og velge riktig gir etter bremsing','Fart og plassering rett fram, til høyre og venstre, pluss rygging, vending og krypekjøring'],
+s:[
+['Gjør klar bilen',[
+['t2a1','Sittestilling','Rygg helt inntil setet. Litt bøy i knærne når pedalene er trykket helt inn. Med strak arm skal håndleddet nå toppen av rattet.'],
+['t2a2','Speil og blindsone','Still inn innvendig speil og begge sidespeil før du kjører. Vit hvor blindsonene dine er.'],
+['t2a3','Belte og hodestøtte','Beltet stramt over hofta og midt over skulderen. Hodestøtten omtrent i høyde med toppen av hodet.'],
+['t2a4','Starte og slå av motoren','Start og slå av riktig, og sikre bilen når du går ut.'],
+['t2a5','Finne betjeningen uten å lete','Nærlys og fjernlys, vindusvisker og spyler, vifte og defroster, varselblinklys, parkeringsbrems.']]],
+['Sikkerhetskontroll av bilen',[
+['t2b1','Bremser','Vit hvordan bremsepedalen skal føles, hvor bremsevæsken sjekkes og hva bremselampen betyr.'],
+['t2b2','Hjul og dekk','Mønsterdybde (minst 1,6 mm på sommerdekk, 3 mm på vinterdekk på vinterføre), lufttrykk og skader.'],
+['t2b3','Lys','Vis hvordan du sjekker nærlys, fjernlys, blinklys, bremselys, ryggelys og skiltlys.'],
+['t2b4','Styring','Vit hvordan du merker slark eller tung styring.'],
+['t2b5','Olje, væsker og drivstoff','Finn oljepinnen og les av nivået. Vit hvor kjølevæske og spylervæske fylles.'],
+['t2b6','Sikt','Rene ruter, virkende visker og spyler, ingen is eller dugg før du kjører.'],
+['t2b7','Sikkerhetsutstyr og varsellamper','Hvor varseltrekant og refleksvest ligger. De viktigste lampene i dashbordet og hva du gjør når de lyser.'],
+['t2b8','Last og tilhenger','Hvor i vognkortet du finner tillatt totalvekt og hvor mye bilen kan trekke.']]],
+['Igangsetting og stans',[
+['t2c1','Observasjon før du kjører ut','Speil og skuldertitt (blindsone) hver gang du kjører ut fra kanten.'],
+['t2c2','Blinklys i god tid','Blink før du flytter deg, ikke samtidig.'],
+['t2c3','Rolig start på flat vei','Jevn start uten rykk.'],
+['t2c4','Start i motbakke','Uten å trille bakover, både med og uten parkeringsbrems.'],
+['t2c5','Start i utforbakke','Kontrollert start og fart.'],
+['t2c6','Krypekjøring','Kjøre helt sakte og jevnt, for eksempel i kø eller inn i en luke.'],
+['t2c7','Kort stans og ny start','Stoppe kort, for eksempel ved vikeplikt, og kjøre igjen uten å kvele motoren.'],
+['t2c8','Stans og sikring av bilen','Stans behagelig ved kanten. Parkeringsbrems, gir eller P, hjulene mot fortauskanten i bakke.']]],
+['Gir, fart, styring og brems',[
+['t2d1','Gire opp og ned jevnt','På flat vei, i motbakke og i utforbakke, uten rykk.',1],
+['t2d2','Riktig gir til farten','Velg gir etter fart. Gir tidlig opp for økonomisk kjøring.',1],
+['t2d3','1. gir klar før stans','Når du stanser og skal kjøre igjen: clutch inn og 1. gir før bilen står.',1],
+['t2d4','Jevn akselerasjon til 60 km/t','Normal akselerasjon og stø kurs.'],
+['t2d5','Normalbremsing fra 60 km/t','Jevn og behagelig, så passasjeren ikke vugger fram.'],
+['t2d6','Speil før bremsing','Sjekk innvendig speil før, under og etter at du senker farten.'],
+['t2d7','Stanse ved et bestemt punkt','Stopp presist ved en strek eller et merke, fra ulike farter.'],
+['t2d8','Hard nedbremsing','Full brems for å stanse foran en hindring. Hold rattet stødig.'],
+['t2d9','Rattgrep og styring','Begge hender på rattet, lange og rolige rattbevegelser, se dit du vil.'],
+['t2d10','Sving i kryss','Riktig fart og plassering i høyre- og venstresving. Brems før svingen, ikke i den.'],
+['t2d11','Bremse når motoren er av','Vit at bremsen blir mye tyngre uten motor i gang.']]],
+['Rygging, vending og parkering',[
+['t2e1','Rygge rett bakover','Snu deg og se bakover, sakte fart, rolige korrigeringer.'],
+['t2e2','Rygge rundt et hjørne','Jevn avstand til kanten, observasjon hele veien.'],
+['t2e3','Vende bilen','Snu trygt, for eksempel fram og tilbake i en gate eller ved å bruke en avkjørsel.'],
+['t2e4','Lukeparkering','Parkere parallelt langs fortauet.'],
+['t2e5','Parkeringsplass','Rygge inn og kjøre inn i en parkeringslomme.'],
+['t2e6','Observasjon under manøvrer','Se rundt hele bilen hele tiden, også etter gående og syklister.']]],
+['Sammenhengende kjøring',[
+['t2f1','Kjøre uten å tenke på bilen','En rolig rute der pedaler, gir og ratt går av seg selv.'],
+['t2f2','Riktig bremsemåte','Myk eller tydelig brems, ut fra situasjonen.'],
+['t2f3','Flytte deg sidelengs','Speil, blinklys og skuldertitt før du flytter deg.'],
+['t2f4','Fart og plassering i kryss','Ned i fart i god tid, riktig plassering før du svinger.']]],
+['Teori du bør kunne forklare',[
+['t2g1','Regler for øvelseskjøring','Ledsager minst 25 år med sammenhengende førerkort de siste 5 årene, trafikalt grunnkurs fullført, skilt for øvelseskjøring bak på bilen.'],
+['t2g2','Ansvar og dokumenter','Fører- og eieransvar, vognkort og forsikring.'],
+['t2g3','Rus, trøtthet og sykdom','Promillegrensen er 0,2. Trøtthet, sykdom og noen medisiner kan gjøre kjøringen like farlig.'],
+['t2g4','Plikter ved trafikkuhell','Stanse, sikre stedet, hjelpe skadde, varsle og oppgi navn.'],
+['t2g5','Aktiv og passiv sikkerhet','Aktiv sikkerhet hindrer ulykken (bremser, ABS, ESP). Passiv sikkerhet beskytter deg når den skjer (belte, kollisjonsputer).'],
+['t2g6','Hvorfor automatisering er viktig','Når bilbehandlingen går av seg selv, har hjernen kapasitet til trafikken.'],
+['t2g7','Økonomisk og miljøvennlig kjøring','Jevn fart, tidlig opp i gir, se langt fram, unngå tomgang.']]],
+['Egenvurdering',[
+['t2h1','Oppmerksomheten er på trafikken','Jeg trenger ikke se ned på pedaler eller gir.'],
+['t2h2','Jeg vet hva som sitter','Jeg kan nevne 3 ting jeg er god på.'],
+['t2h3','Jeg vet hva jeg må øve på','Jeg kan nevne 2 til 3 ting jeg vil bli bedre på.']]]
+]},
+3:{mal:'Kjøre i variert trafikk og være tilnærmet selvstendig, nær nivået for førerprøven.',
+info:['Samme opplegg som trinn 2: kjøring og samtale. Læreplanen beskriver ca. 45 minutter. Spør trafikkskolen hvor lang deres time er.','Du vurderer deg selv først. Læreren gir en tilråding om du er klar for trinn 4.','Sikkerhetskurs på øvingsbane (4 timer) tas mot slutten av trinn 3.'],
+ser:['Det finnes ingen fast oppgaveliste for trinn 3','Læreren gjør en helhetsvurdering: kjører du trygt og nesten selvstendig i variert trafikk?','Tips: be om en rute med by, landevei og gjerne motorvei'],
+s:[
+['Se-teknikk',[
+['t3a1','Blikket langt fram','Løft blikket og se så langt veien tillater.'],
+['t3a2','Oppdage ting i god tid','Kryss, gående, syklister, hindringer, skilt og oppmerking før du er der.'],
+['t3a3','Speilrutine','Speil jevnlig, og alltid før du bremser, svinger eller skifter felt.'],
+['t3a4','Fart etter sikt','Lavere fart der du ser lite: bakketopper, kurver, parkerte biler.'],
+['t3a5','Kjøring mellom kryss','Riktig plassering og fart også mellom kryssene.']]],
+['Kryss og bykjøring',[
+['t3b1','Høyreregelen','Kjenne igjen kryss uten skilt og vike for trafikk fra høyre.'],
+['t3b2','Vikeplikt, stoppeplikt og forkjørsvei','Vite når du har vikeplikt og når du ikke har det.'],
+['t3b3','Rundkjøring','Velge felt, riktig plassering, blinke ut før avkjøringen.'],
+['t3b4','Lysregulerte kryss','Gult lys, grønn pil, venstresving med møtende trafikk.'],
+['t3b5','Gangfelt og myke trafikanter','Barn, syklister, elsparkesykler og gående. Forutse hva de kan gjøre.'],
+['t3b6','Flere felt og enveiskjøring','Velge felt tidlig og plassere deg riktig før du svinger.'],
+['t3b7','Buss, tunge kjøretøy og dyr','Gi plass til buss som blinker ut fra holdeplass. Pass på blindsonen til lastebiler.']]],
+['Landevei og motorvei',[
+['t3c1','Jevn fart og stø kurs','Også i kurver, mens blikket beveger seg.'],
+['t3c2','Fart før, i og etter kurve','Brems før kurven, jevn gjennom, akselerer ut.'],
+['t3c3','Plassering i kurver','Riktig plassering og riktig tidspunkt å svinge.'],
+['t3c4','Feltskifte','Speil, blink, skuldertitt, og skift uten å senke farten unødig.'],
+['t3c5','Inn og ut av større vei','Bruk akselerasjonsfeltet til å komme opp i fart. Blink tidlig når du skal av.'],
+['t3c6','Akselerasjon og nødbrems fra 80','Normal og rask akselerasjon til 80 km/t, normal brems og nødbrems fra 80.'],
+['t3c7','Motorsykler og tunge kjøretøy','Se etter MC i speilet og hold deg unna blindsonen til tunge kjøretøy.']]],
+['Samhandling og flyt',[
+['t3d1','Tydelig kjøring','Andre skal skjønne hva du skal: tydelig blinklys, plassering og fart.'],
+['t3d2','Utnytte luker','Kjør når det er trygt, uten å nøle unødig i kryss og ved feltskifte.'],
+['t3d3','Avstand til bilen foran','Minst 3 sekunder, mer på glatt føre og i mørke.'],
+['t3d4','Bli forbikjørt','Hold jevn fart og hold til høyre. Ikke øk farten.'],
+['t3d5','Kjøre forbi','Bare når du ser langt nok, har god fartsforskjell og det er lov.'],
+['t3d6','Unngå møteulykker','Hold deg i eget felt, særlig i kurver og når du er sliten.'],
+['t3d7','Handlingsberedskap','Foten klar over bremsen når noe kan skje, for eksempel barn ved veien.'],
+['t3d8','Kø og flaskehalser','Jevn køkjøring og flettes som en glidelås.']]],
+['Spesielle steder',[
+['t3e1','Tunnel','Lys på, hold avstand, vit hva du gjør ved stopp eller brann.'],
+['t3e2','Planovergang','Se og lytt, og stans aldri på skinnene.'],
+['t3e3','Stans og parkering','Vite hvor det er forbudt å stanse og parkere.'],
+['t3e4','Rygging og vending i trafikk','Velg et trygt sted der du ikke er til hinder.']]],
+['Skilt og oppmerking',[
+['t3f1','Viktige skilt','Fareskilt, vikepliktskilt, forbudsskilt, påbudsskilt og opplysningsskilt.'],
+['t3f2','Vegoppmerking','Sperrelinje, varsellinje, kantlinje, vikelinje og stopplinje.'],
+['t3f3','Tegn fra politi','Tegn fra politi går foran lys og skilt.']]],
+['Miljø og trafikantgrupper',[
+['t3g1','Økonomisk kjøring','Myk akselerasjon, tidlig gir, se fram så du bremser mindre.'],
+['t3g2','Trafikantgrupper','Kunne forklare at gående, syklister og bilister har ulike behov, og hvordan du tar hensyn.'],
+['t3g3','Bil og miljø','Kunne si noe om miljøkostnadene ved privatbil og alternativene.']]],
+['Sikkerhetskurs på bane',[
+['t3h1','Kurset er gjennomført','4 timer, mot slutten av trinn 3.'],
+['t3h2','Sikring av personer og last','Belte, barnesete og last som ikke flyr ved brå stans.'],
+['t3h3','ABS-bremsing og styre unna','Full brems og styre rundt en hindring.'],
+['t3h4','Fart i sving og ESP','Hvordan farten avgjør om du har kontroll på bilen.'],
+['t3h5','Hva jeg lærte om meg selv','Kunne si hvordan kurset endret måten du kjører på.']]],
+['Egenvurdering',[
+['t3i1','Tilnærmet selvstendig','Læreren trenger sjelden å si fra eller gripe inn.'],
+['t3i2','Jeg velger fart selv','Jeg finner riktig fart uten at noen sier det.'],
+['t3i3','Jeg kan forklare valgene mine','Jeg kan si hvorfor jeg gjorde det jeg gjorde.'],
+['t3i4','Nær oppkjøringsnivå','Jeg føler meg nesten klar for førerprøven.']]]
+]}};
+const DAG=[['d1','Sov godt natten før'],['d2','Spis og drikk noe før timen'],['d3','Briller eller linser, hvis du bruker det'],['d4','Sko du kjenner pedalene godt med'],['d5','Gå gjennom «Øv på»-lista én gang'],['d6','Skriv ned 3 ting som sitter og 2 til 3 du er usikker på'],['d7','Skriv ned spørsmål til trafikklæreren'],['d8','Vær der 5 til 10 minutter før'],['d9','Under timen: si fra hvis du ikke forstår en beskjed'],['d10','Etterpå: skriv ned tilbakemeldingen med en gang']];
+const LBL={1:'Øv',2:'Nesten',3:'Sitter'};
+const KEY='trinnsjekk-v1';
+let S={tr:2,tab:'liste',r:{},d:{},auto:false,f:'alle',open:{},notes:'',round:null};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x)S=Object.assign(S,x)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const view=$('view');
+const items=tr=>T[tr].s.flatMap(([sec,arr])=>arr.filter(i=>!(S.auto&&i[3])).map(i=>({id:i[0],t:i[1],d:i[2],sec})));
+const counts=tr=>{const a=items(tr);const c={0:0,1:0,2:0,3:0};a.forEach(i=>c[S.r[i.id]||0]++);return {n:a.length,c}};
+
+function road(){
+  const {n,c}=counts(S.tr);const p=n?c[3]/n:0;
+  const tw=$('track').clientWidth;const max=Math.max(0,tw-64-40);
+  $('car').style.left=(4+p*max)+'px';$('trail').style.width=(p*max+40)+'px';
+  $('rstat').innerHTML=`<div class="big">${c[3]} av ${n}</div><span>sitter på trinn ${S.tr}</span><span><i class="dot" style="background:var(--amb)"></i>${c[2]} nesten</span><span><i class="dot" style="background:var(--red)"></i>${c[1]} øv</span><span><i class="dot" style="background:#7b8594"></i>${c[0]} ikke sjekket</span>`;
+}
+function rateBtns(id){const v=S.r[id]||0;return `<div class="rate" role="group" aria-label="Vurder">${[1,2,3].map(k=>`<button data-rate="${id}" data-v="${k}" aria-pressed="${v===k}">${LBL[k]}</button>`).join('')}</div>`}
+
+function liste(){
+  const t=T[S.tr];const f=S.f;
+  let h=`<details class="info"${S.open['i'+S.tr]?' open':''} data-key="i${S.tr}"><summary>Slik foregår trinnvurderingen</summary><p><b>Målet:</b> ${t.mal}</p><ul>${t.info.map(x=>`<li>${x}</li>`).join('')}</ul><p><b>Dette ser læreren etter:</b></p><ul>${t.ser.map(x=>`<li>${x}</li>`).join('')}</ul></details>`;
+  h+=`<div class="filters" role="group" aria-label="Filter">${[['alle','Alle'],['ikke','Ikke sjekket'],['ov','Øv og nesten'],['ok','Sitter']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>`;
+  let shown=0;
+  t.s.forEach(([sec,arr])=>{
+    const vis=arr.filter(i=>!(S.auto&&i[3]));
+    const ok=vis.filter(i=>S.r[i[0]]===3).length;
+    const list=vis.filter(i=>{const v=S.r[i[0]]||0;return f==='alle'||(f==='ikke'&&!v)||(f==='ov'&&(v===1||v===2))||(f==='ok'&&v===3)});
+    if(!list.length)return;shown+=list.length;
+    h+=`<section class="sec"><div class="sech"><h2>${sec}</h2><small>${ok} av ${vis.length} sitter</small></div>`;
+    h+=list.map(([id,tt,d])=>{const v=S.r[id]||0;const o=S.open[id];return `<div class="item"><div class="irow"><button class="ttl" data-open="${id}" aria-expanded="${!!o}"><span class="lamp ${v?'l'+v:''}"></span><span>${tt}</span></button>${rateBtns(id)}</div>${o?`<p class="det">${d}</p>`:''}</div>`}).join('');
+    h+=`</section>`;
+  });
+  if(!shown)h+=`<p class="empty">Ingen punkter her med dette filteret.</p>`;
+  h+=`<p class="lead" style="margin-top:8px">Trykk på et punkt for å se hva det betyr.</p>`;
+  return h;
+}
+
+function runde(){
+  const R=S.round;
+  if(!R||R.tr!==S.tr){
+    return `<h2 class="pg">Prøverunde, trinn ${S.tr}</h2><p class="lead">Seks punkter, ett om gangen. Svar ærlig, som om læreren satt ved siden av deg. Punkter du ikke har sjekket eller må øve på kommer først.</p><button class="btn" id="startR">Start prøverunde</button>`;
+  }
+  const all=items(S.tr);const byId=Object.fromEntries(all.map(i=>[i.id,i]));
+  if(R.idx>=R.ids.length){
+    const res=R.ids.map(id=>byId[id]).filter(Boolean);
+    const g=res.filter(i=>S.r[i.id]===3).length;
+    return `<h2 class="pg">Ferdig: ${g} av ${res.length} sitter</h2><p class="lead">Dette fikk du nå. Røde og gule punkter ligger i «Øv på».</p>${res.map(i=>{const v=S.r[i.id]||0;return `<div class="item"><div class="irow"><span class="ttl" style="cursor:default"><span class="lamp ${v?'l'+v:''}"></span><span>${i.t}<br><small style="color:var(--mut);font-weight:400">${i.sec}</small></span></span></div></div>`}).join('')}<div class="row"><button class="btn" id="startR">Ny runde</button><button class="btn alt" data-go="ov">Se «Øv på»</button></div>`;
+  }
+  const i=byId[R.ids[R.idx]];
+  if(!i){R.idx++;save();return runde()}
+  return `<div class="pbar" aria-hidden="true"><i style="width:${R.idx/R.ids.length*100}%"></i></div><p class="lead">Punkt ${R.idx+1} av ${R.ids.length}</p><div class="card"><p class="k">${i.sec}</p><h3>${i.t}</h3><p>${i.d}</p><div class="bigrate"><button data-rr="1" style="background:var(--red)">Må øve</button><button data-rr="2" style="background:var(--amb);color:#111">Nesten</button><button data-rr="3" style="background:var(--grn)">Sitter</button></div></div><button class="btn alt" id="stopR">Avslutt runden</button>`;
+}
+
+function ov(){
+  let h=`<h2 class="pg">Øv på dette</h2><p class="lead">Alt du har merket rødt eller gult. Røde først.</p>`;
+  let txt='';
+  [2,3].forEach(tr=>{
+    const a=items(tr).filter(i=>S.r[i.id]===1||S.r[i.id]===2).sort((x,y)=>S.r[x.id]-S.r[y.id]);
+    const {c}=counts(tr);
+    h+=`<section class="sec"><div class="sech"><h2>Trinn ${tr}</h2><small>${c[0]} ikke sjekket</small></div>`;
+    if(!a.length)h+=`<p class="empty">${c[0]?'Ingen røde eller gule ennå. Sjekk resten av lista.':'Alt sitter. Godt jobbet.'}</p>`;
+    else{txt+=`Trinn ${tr}:\n`+a.map(i=>`- ${i.t} (${LBL[S.r[i.id]]})`).join('\n')+'\n\n';
+      h+=a.map(i=>`<div class="item"><div class="irow"><button class="ttl" data-open="${i.id}" aria-expanded="${!!S.open[i.id]}"><span class="lamp l${S.r[i.id]}"></span><span>${i.t}<br><small style="color:var(--mut);font-weight:400">${i.sec}</small></span></button>${rateBtns(i.id)}</div>${S.open[i.id]?`<p class="det">${i.d}</p>`:''}</div>`).join('');}
+    h+=`</section>`;
+  });
+  h+=`<section class="sec"><div class="sech"><h2>Spørsmål til trafikklæreren</h2></div><label for="notes" class="lead" style="display:block;margin-top:8px">Skriv ned det du lurer på, så du husker det i timen.</label><textarea id="notes" placeholder="For eksempel: Hvordan vet jeg om jeg bremser for sent inn i rundkjøring?"></textarea><div class="row"><button class="btn" id="copy" data-txt="">Kopier lista og spørsmålene</button></div></section>`;
+  h+=`<section class="sec"><div class="sech"><h2>Innstillinger</h2></div><label class="toggle"><input type="checkbox" id="auto" ${S.auto?'checked':''}> Jeg kjører automatgir (skjuler punkter om giring)</label><div class="row"><button class="btn warn" id="reset">Nullstill alt</button></div></section>`;
+  view.dataset.txt=txt;
+  return h;
+}
+
+function dagen(){
+  const n=DAG.filter(([id])=>S.d[id]).length;
+  return `<h2 class="pg">Dagen før og på dagen</h2><p class="lead">${n} av ${DAG.length} klart. Gjelder både trinn 2 og trinn 3.</p>${DAG.map(([id,t])=>`<label class="chk ${S.d[id]?'on':''}"><input type="checkbox" data-d="${id}" ${S.d[id]?'checked':''}><span>${t}</span></label>`).join('')}<div class="row"><button class="btn alt" id="clrD">Fjern alle haker</button></div><p class="src">Innholdet bygger på Statens vegvesens læreplan for klasse B og vegvesen.no. Trafikkskolen din kan legge opp timen litt annerledes. <a href="https://www.vegvesen.no/forerkort/ta-forerkort/veien-til-forerkortet/personbil-b/">Les mer på vegvesen.no</a></p>`;
+}
+
+function render(){
+  $('s2').setAttribute('aria-pressed',S.tr===2);$('s3').setAttribute('aria-pressed',S.tr===3);
+  document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.tab===S.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  view.innerHTML=S.tab==='runde'?runde():S.tab==='ov'?ov():S.tab==='dagen'?dagen():liste();
+  const nt=$('notes');if(nt)nt.value=S.notes||'';
+  road();save();
+}
+
+function startRound(){
+  const a=items(S.tr);const pr=i=>({0:0,1:1,2:2,3:3})[S.r[i.id]||0];
+  const sh=a.map(i=>({i,k:pr(i)+Math.random()*.9})).sort((x,y)=>x.k-y.k).slice(0,6).map(x=>x.i.id);
+  S.round={tr:S.tr,ids:sh,idx:0};
+}
+
+let resetArm=0;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tr){S.tr=+b.dataset.tr;render();return}
+  if(b.dataset.tab){S.tab=b.dataset.tab;render();window.scrollTo(0,0);return}
+  if(b.dataset.go){S.tab=b.dataset.go;render();window.scrollTo(0,0);return}
+  if(b.dataset.rate){const id=b.dataset.rate,v=+b.dataset.v;S.r[id]=S.r[id]===v?0:v;if(!S.r[id])delete S.r[id];render();return}
+  if(b.dataset.open){const id=b.dataset.open;S.open[id]=!S.open[id];render();return}
+  if(b.dataset.f){S.f=b.dataset.f;render();return}
+  if(b.dataset.rr){const R=S.round;S.r[R.ids[R.idx]]=+b.dataset.rr;R.idx++;render();return}
+  if(b.id==='startR'){startRound();render();return}
+  if(b.id==='stopR'){S.round=null;render();return}
+  if(b.id==='clrD'){S.d={};render();return}
+  if(b.id==='copy'){const t=(view.dataset.txt||'')+(S.notes?'Spørsmål:\n'+S.notes:'');const done=()=>{b.textContent='Kopiert';setTimeout(()=>b.textContent='Kopier lista og spørsmålene',1800)};try{navigator.clipboard.writeText(t||'Ingenting å kopiere ennå').then(done,()=>{b.textContent='Kunne ikke kopiere'})}catch(err){b.textContent='Kunne ikke kopiere'}return}
+  if(b.id==='reset'){if(Date.now()-resetArm<4000){S.r={};S.d={};S.notes='';S.round=null;S.open={};resetArm=0;render()}else{resetArm=Date.now();b.textContent='Trykk igjen for å slette alt';setTimeout(()=>{if(b.isConnected)b.textContent='Nullstill alt'},4000)}return}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.d){S.d[t.dataset.d]=t.checked;render();return}
+  if(t.id==='auto'){S.auto=t.checked;S.round=null;render()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='notes'){S.notes=e.target.value;save()}});
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.key;if(k){S.open[k]=e.target.open;save()}},true);
+const ro=new ResizeObserver(()=>road());ro.observe($('track'));
+render();
+}
+</script>
+</body>
+</html>
