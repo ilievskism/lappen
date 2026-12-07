@@ -91,6 +91,7 @@ details[open] summary::after{content:'–'}
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:20px;z-index:50}
 .zoom img{max-width:100%;max-height:90vh;background:#fff;border-radius:12px;padding:8px}
 .note{font-size:.9rem;color:var(--mute)}
+#fb:not(:empty){margin-bottom:96px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 <link rel="stylesheet" href="shared.css"></head><body>
@@ -300,7 +301,7 @@ function home(){
     <div class="legend"><span>Ny / feil</span><span>Sitter</span></div>
     <p class="note">Riktig svar flytter spørsmålet ett trinn opp, og det kommer tilbake senere. Feil svar sender det tilbake til trinn 1, så det kommer igjen i dag.</p>
   </div>
-  <p class="note">Fasiten er dine røde svar fra dokumentet. Fremgangen lagres på denne enheten.</p>`;
+  <p class="note">Spørsmålene er fra dokumentet ditt, rettet språklig og sjekket mot trafikkreglene. Fremgangen lagres på denne enheten.</p>`;
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>start(b.dataset.go));
   app.querySelectorAll('[data-sett]').forEach(b=>b.onclick=()=>start('sett',+b.dataset.sett));
   app.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>start('cat',b.dataset.cat));
@@ -359,11 +360,11 @@ function answer(k){
     save();
     if(right)run.right++;else run.wrong.push(id);
   }
-  const h=hintFor(q);
+  const h=q.n||hintFor(q);
   const fb=$('#fb');
   fb.innerHTML= right
-   ? `<div class="fb ok"><h3>Riktig</h3><p>${esc(q.o[q.a])}</p>${h?`<div class="hint"><b>Husk</b><br>${esc(h)}</div>`:''}</div>`
-   : `<div class="fb bad"><h3>Feil. Riktig svar er:</h3><p><b>${esc(q.o[q.a])}</b></p>${h?`<div class="hint"><b>Husk</b><br>${esc(h)}</div>`:''}</div>`;
+   ? `<div class="fb ok"><h3>Riktig</h3><p>${esc(q.o[q.a])}</p>${h?`<div class="hint"><b>Forklaring</b><br>${esc(h)}</div>`:''}</div>`
+   : `<div class="fb bad"><h3>Feil. Riktig svar er:</h3><p><b>${esc(q.o[q.a])}</b></p>${h?`<div class="hint"><b>Forklaring</b><br>${esc(h)}</div>`:''}</div>`;
   if(!right && !run.exam){ // sett spørsmålet inn igjen nær slutten, én gang
     run.retry=run.retry||new Set();
     if(!run.retry.has(id)){run.retry.add(id);run.queue.push(id)}
