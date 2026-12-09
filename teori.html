@@ -52,6 +52,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sign);outline-offse
 .qtag span{background:var(--soft);border-radius:6px;padding:2px 9px;font-size:.85rem;color:var(--mute);font-weight:600}
 .qtext{font-size:1.35rem;font-weight:600;line-height:1.3}
 .imgs{display:flex;gap:10px;flex-wrap:wrap}
+.svgq{display:flex;justify-content:center;margin:6px 0 4px}.svgq svg{width:min(56vw,210px);height:auto;display:block}
+.svgq.wide svg{width:100%;max-width:560px}
+.xfig{margin-top:12px}.xfig svg{width:100%;max-width:560px;height:auto;display:block;border-radius:12px}
 .imgs button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px;flex:0 1 auto;max-width:100%;line-height:0}
 .imgs img{display:block;max-height:230px;max-width:100%;border-radius:8px}
 .opts{display:flex;flex-direction:column;gap:10px}
@@ -99,12 +102,15 @@ details[open] summary::after{content:'–'}
 <div id="zoomhost"></div>
 
 <script src="data/teori-data.js"></script>
+<script src="data/skilt-data.js"></script>
+<script src="data/ekstra.js"></script>
 <script src="shared.js"></script>
 <script>
 const DATA = window.DATA;
-const Q = DATA.Q, IMG = DATA.IMG;
+const Q = DATA.Q.concat(window.EXTRA||[]), IMG = DATA.IMG;
 const BYID = Object.fromEntries(Q.map(q=>[q.id,q]));
 const CATS = [...new Set(Q.map(q=>q.cat))];
+const SETS = [[1,'Sett 1'],[2,'Sett 2'],[3,'Sett 3'],[4,'Sett 4'],[5,'Skiltgrupper'],[6,'Varsellamper'],[7,'Blinklys og tegn'],[8,'Buss og holdeplass'],[9,'Parkering og stans']];
 const INTERVAL = [0,0,1,2,4,8,16]; // days by box 1..5 (index = box)
 
 /* ---------- små verktøy ---------- */
@@ -287,8 +293,8 @@ function home(){
     </div>
   </div>
   <div>
-    <div class="label" style="margin-bottom:8px">Ta hele settet ditt</div>
-    <div class="chips">${[1,2,3,4].map(n=>`<button class="btn" data-sett="${n}">Sett ${n} (${Q.filter(q=>q.sett===n).length})</button>`).join('')}</div>
+    <div class="label" style="margin-bottom:8px">Ta et helt sett</div>
+    <div class="chips">${SETS.map(([n,t])=>`<button class="btn" data-sett="${n}">${t} (${Q.filter(q=>q.sett===n).length})</button>`).join('')}</div>
   </div>
   <div>
     <div class="label" style="margin-bottom:8px">Velg tema</div>
@@ -301,7 +307,7 @@ function home(){
     <div class="legend"><span>Ny / feil</span><span>Sitter</span></div>
     <p class="note">Riktig svar flytter spørsmålet ett trinn opp, og det kommer tilbake senere. Feil svar sender det tilbake til trinn 1, så det kommer igjen i dag.</p>
   </div>
-  <p class="note">Spørsmålene er fra dokumentet ditt, rettet språklig og sjekket mot trafikkreglene. Fremgangen lagres på denne enheten.</p>`;
+  <p class="note">Sett 1–4 er fra dokumentet ditt, rettet og sjekket. Skiltgrupper, varsellamper, blinklys, buss og parkering er nye spørsmål med egne tegninger. Fremgangen lagres på denne enheten.</p>`;
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>start(b.dataset.go));
   app.querySelectorAll('[data-sett]').forEach(b=>b.onclick=()=>start('sett',+b.dataset.sett));
   app.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>start('cat',b.dataset.cat));
@@ -330,6 +336,7 @@ function quiz(){
   <div class="bar"><i style="width:${pct}%"></i></div>
   <div class="qtag"><span>${esc(q.cat)}</span><span>Sett ${q.sett}</span>${run.retry?.has(id)?'<span>Prøv igjen</span>':''}</div>
   <p class="qtext">${esc(q.q)}${/\?$/.test(q.q)?'':'?'}</p>
+  ${q.svg?`<div class="svgq${/viewBox="0 0 320/.test(q.svg)?' wide':''}">${q.svg}</div>`:''}
   ${q.i.length?`<div class="imgs">${q.i.map(k=>`<button data-zoom="${k}" aria-label="Forstørr bildet"><img src="${IMG[k]}" alt="Bilde til spørsmålet"></button>`).join('')}</div>`:''}
   <div class="opts" id="opts">${order.map((k,n)=>`<button class="opt" data-k="${k}"><span class="k">${'ABCD'[n]}</span><span>${esc(q.o[k])}</span></button>`).join('')}</div>
   <div id="fb"></div>
@@ -363,8 +370,8 @@ function answer(k){
   const h=q.n||hintFor(q);
   const fb=$('#fb');
   fb.innerHTML= right
-   ? `<div class="fb ok"><h3>Riktig</h3><p>${esc(q.o[q.a])}</p>${h?`<div class="hint"><b>Forklaring</b><br>${esc(h)}</div>`:''}</div>`
-   : `<div class="fb bad"><h3>Feil. Riktig svar er:</h3><p><b>${esc(q.o[q.a])}</b></p>${h?`<div class="hint"><b>Forklaring</b><br>${esc(h)}</div>`:''}</div>`;
+   ? `<div class="fb ok"><h3>Riktig</h3><p>${esc(q.o[q.a])}</p>${h?`<div class="hint"><b>Forklaring</b><br>${esc(h)}</div>`:''}${q.x?`<div class="xfig">${q.x}</div>`:''}</div>`
+   : `<div class="fb bad"><h3>Feil. Riktig svar er:</h3><p><b>${esc(q.o[q.a])}</b></p>${h?`<div class="hint"><b>Forklaring</b><br>${esc(h)}</div>`:''}${q.x?`<div class="xfig">${q.x}</div>`:''}</div>`;
   if(!right && !run.exam){ // sett spørsmålet inn igjen nær slutten, én gang
     run.retry=run.retry||new Set();
     if(!run.retry.has(id)){run.retry.add(id);run.queue.push(id)}
@@ -411,7 +418,7 @@ function rules(){
 
 function lex(){
   view='lex';
-  const items=Q.filter(q=>q.i&&q.i.length);
+  const items=Q.filter(q=>(q.i&&q.i.length)||(q.svg&&q.sett===5&&q.id<2200));
   app.innerHTML=`
   <div class="top"><h2>Skilt-leksikon</h2><button class="x" id="back">Tilbake</button></div>
   <p class="note">Alle bildene fra spørsmålene dine, med riktig svar. Dekk til svaret med hånden og si det høyt før du ser. Trykk på et bilde for å forstørre.</p>
@@ -420,7 +427,7 @@ function lex(){
   const draw=()=>{const qq=$('#lq').value.trim().toLowerCase();
     const hit=items.filter(q=>!qq||(q.q+' '+q.o.join(' ')+' '+q.cat).toLowerCase().includes(qq));
     $('#lgrid').innerHTML=hit.map(q=>`<div class="card" style="display:flex;flex-direction:column;gap:8px">
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${q.i.map(k=>`<img src="${IMG[k]}" data-z="${esc(k)}" alt="Bilde til spørsmål ${q.id}" style="max-height:110px;width:auto;cursor:zoom-in;background:#fff;border-radius:8px">`).join('')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${q.svg?`<div style="width:110px">${q.svg}</div>`:''}${q.i.map(k=>`<img src="${IMG[k]}" data-z="${esc(k)}" alt="Bilde til spørsmål ${q.id}" style="max-height:110px;width:auto;cursor:zoom-in;background:#fff;border-radius:8px">`).join('')}</div>
       <div class="note">${esc(q.q)}</div>
       <details><summary style="cursor:pointer;font-weight:600">Vis svaret</summary><p style="margin:6px 0 0"><b>${esc(q.o[q.a])}</b></p></details>
       <span class="note">${esc(q.cat)} · spørsmål ${q.id}</span></div>`).join('')||'<p class="note">Ingen treff.</p>';
@@ -443,6 +450,7 @@ document.addEventListener('keydown',e=>{
 });
 
 loadLocal(); if(location.hash==='#skilt'){view='lex'} render();
+if(location.hash==='#skiltquiz')start('sett',5); else if(location.hash==='#lamper')start('sett',6);
 </script>
 
 </body></html>

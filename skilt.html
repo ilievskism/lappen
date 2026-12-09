@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Skilt og lamper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* VOICE: rolig lærebok om natta; IDEA: et skiltregister du blar i som et kort-arkiv;
+   PICTURE: selve skiltene, store; COLOUR/TYPE: nattblå, skiltrød, hvit, Barlow; LAYOUT: liste → kort → detalj */
+:root{--bg:#0f1424;--card:#1a2033;--card2:#232b42;--line:#2f3a57;--ink:#f3f5fa;--mut:#aeb7cc;--yel:#ffd21f;--red:#e3262b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;margin:0;line-height:1.05}
+h1{font-size:40px}h2{font-size:26px}
+.sub{color:var(--mut);margin:4px 0 14px}
+.tabs{display:flex;gap:8px;margin:0 0 14px}
+.tabs button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Barlow,sans-serif}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+input[type=search]{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:16px Barlow,sans-serif;padding:0 14px;margin-bottom:14px}
+.list{display:grid;gap:10px}
+.row{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;color:inherit;font:inherit;width:100%;cursor:pointer}
+.row:hover,.row:focus-visible{border-color:var(--yel);outline:none}
+.row .ic{width:64px;height:64px;flex:none;display:flex;align-items:center;justify-content:center}
+.row .ic svg{width:100%;height:100%}
+.row b{font:700 20px/1.1 "Barlow Condensed",sans-serif;display:block}
+.row span{color:var(--mut);font-size:14px;line-height:1.35;display:block}
+.row small{color:var(--yel);font-size:13px;font-style:italic}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.cta a{flex:1 1 220px;min-height:52px;border-radius:14px;background:var(--yel);color:#111;font:700 18px "Barlow Condensed",sans-serif;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 14px;text-align:center}
+.cta a.alt{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.back{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;padding:0 14px;margin-bottom:12px;cursor:pointer}
+.hero{display:flex;flex-direction:column;align-items:center;gap:10px;margin:6px 0 16px;text-align:center}
+.hero .big{width:min(58vw,220px)}.hero .big svg{width:100%;height:auto;display:block}
+.chip{display:inline-block;border-radius:999px;background:var(--card2);border:1px solid var(--line);padding:2px 12px;font-size:14px;color:var(--mut)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.box .lbl{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:4px}
+.box ul{margin:6px 0 0;padding-left:20px}.box li{margin:4px 0}
+.fig svg{width:100%;height:auto;display:block;border-radius:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 12px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.empty{color:var(--mut);text-align:center;padding:24px}
+@media(max-width:420px){h1{font-size:34px}.row .ic{width:54px;height:54px}}
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<div class="wrap" id="app"></div>
+<script src="data/skilt-data.js"></script>
+<script>
+{
+const {GROUPS,SIGNS,LAMPS,LAMPCOL,DIAG}=window.SKILT;
+const app=document.getElementById("app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let tab="skilt";
+function route(){
+  const h=location.hash.slice(1);
+  if(h.startsWith("g-"))return group(h.slice(2));
+  if(h.startsWith("s-"))return signPage(h.slice(2));
+  if(h.startsWith("l-"))return lampPage(h.slice(2));
+  if(h==="lamper")tab="lamper";else if(h==="skilt"||!h)tab="skilt";
+  home();
+}
+function home(){
+  app.innerHTML=`<h1>Skilt og varsellamper</h1><p class="sub">Lær gruppene først, så hvert skilt. Trykk på noe for forklaring og tegning.</p>
+  <div class="tabs" role="tablist"><button data-t="skilt" class="${tab==="skilt"?"on":""}" role="tab">Skilt (${SIGNS.length})</button><button data-t="lamper" class="${tab==="lamper"?"on":""}" role="tab">Varsellamper (${LAMPS.length})</button></div>
+  <input type="search" id="q" placeholder="${tab==="skilt"?"Søk, f.eks. sving, parkering, buss":"Søk, f.eks. olje, ABS, brems"}" aria-label="Søk">
+  <div id="list" class="list"></div>
+  <div class="cta">${tab==="skilt"?`<a href="teori.html#skiltquiz">Ta skiltquizen</a>`:`<a href="teori.html#lamper">Ta lampequizen</a>`}<a class="alt" href="teori.html">Alle teorisett</a></div>`;
+  app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;history.replaceState(null,"","#"+tab);home()});
+  const draw=()=>{const q=document.getElementById("q").value.trim().toLowerCase();const L=document.getElementById("list");
+    if(tab==="skilt"){
+      if(!q){L.innerHTML=GROUPS.map(g=>{const ex=SIGNS.filter(s=>s.g===g.k);return `<a class="row" href="#g-${g.k}" style="text-decoration:none"><span class="ic">${ex[0].s}</span><span><b>${esc(g.n)}</b><span>${esc(g.d)}</span><small>${esc(g.f)} · ${ex.length} skilt</small></span></a>`}).join("");return}
+      const hit=SIGNS.filter(s=>(s.n+" "+s.m).toLowerCase().includes(q));
+      L.innerHTML=hit.length?hit.map(rowSign).join(""):`<p class="empty">Ingen treff.</p>`;
+    }else{
+      const hit=LAMPS.filter(l=>!q||(l.n+" "+l.m).toLowerCase().includes(q));
+      L.innerHTML=(q?"":`<div class="legend">${Object.values(LAMPCOL).map(c=>`<span><i style="background:${c[1]}"></i>${esc(c[0])}: ${esc(c[2])}</span>`).join("")}</div>`)+
+        (hit.length?hit.map(l=>`<a class="row" href="#l-${l.id}" style="text-decoration:none"><span class="ic">${l.s}</span><span><b>${esc(l.n)}</b><span>${esc(l.m)}</span></span></a>`).join(""):`<p class="empty">Ingen treff.</p>`);
+    }};
+  document.getElementById("q").oninput=draw;draw();window.scrollTo(0,0);
+}
+const rowSign=s=>`<a class="row" href="#s-${s.id}" style="text-decoration:none"><span class="ic">${s.s}</span><span><b>${esc(s.n)}</b><span>${esc(s.m)}</span></span></a>`;
+function group(k){
+  const g=GROUPS.find(x=>x.k===k);if(!g)return home();
+  app.innerHTML=`<button class="back" onclick="location.hash='skilt'">‹ Alle grupper</button><h2>${esc(g.n)}</h2><p class="sub">${esc(g.d)} <i>${esc(g.f)}.</i></p>
+   <div class="list">${SIGNS.filter(s=>s.g===k).map(rowSign).join("")}</div>
+   <div class="cta"><a href="teori.html#skiltquiz">Øv på skiltene</a></div>`;window.scrollTo(0,0);
+}
+function signPage(id){
+  const s=SIGNS.find(x=>x.id===id);if(!s)return home();const g=GROUPS.find(x=>x.k===s.g);
+  const same=SIGNS.filter(x=>x.g===s.g&&x.id!==s.id).slice(0,6);
+  app.innerHTML=`<button class="back" onclick="history.length>1?history.back():location.hash='g-${s.g}'">‹ Tilbake</button>
+   <div class="hero"><div class="big">${s.s}</div><h2>${esc(s.n)}</h2><a class="chip" href="#g-${s.g}">${esc(g.n)}</a></div>
+   <div class="box"><div class="lbl">Forklaring</div>${esc(s.m)}${s.x?`<ul>${s.x.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}</div>
+   ${s.dg&&DIAG[s.dg]?`<div class="box fig"><div class="lbl">Slik ser det ut</div>${DIAG[s.dg]()}</div>`:""}
+   ${same.length?`<h3 style="font-size:20px;margin:18px 0 10px">Flere i samme gruppe</h3><div class="list">${same.map(rowSign).join("")}</div>`:""}`;
+  window.scrollTo(0,0);
+}
+function lampPage(id){
+  const l=LAMPS.find(x=>x.id===id);if(!l)return home();const c=LAMPCOL[l.c];
+  app.innerHTML=`<button class="back" onclick="history.length>1?history.back():location.hash='lamper'">‹ Tilbake</button>
+   <div class="hero"><div class="big">${l.s}</div><h2>${esc(l.n)}</h2><span class="chip" style="color:${c[1]};border-color:${c[1]}">${esc(c[0])}</span></div>
+   <div class="box"><div class="lbl">Hva betyr den?</div>${esc(l.m)}</div>
+   <div class="box"><div class="lbl">Hva gjør du?</div>${esc(l.a)}</div>
+   <div class="box"><div class="lbl">Fargen</div>${esc(c[2])}</div>
+   <p class="sub">Symbolene kan se litt forskjellige ut fra bil til bil. Sjekk instruksjonsboka til bilen du øver i.</p>`;
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);route();
+}
+</script>
+</body>
+</html>
