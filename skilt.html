@@ -65,16 +65,17 @@ function route(){
   if(h.startsWith("g-"))return group(h.slice(2));
   if(h.startsWith("s-"))return signPage(h.slice(2));
   if(h.startsWith("l-"))return lampPage(h.slice(2));
-  if(h==="lamper")tab="lamper";else if(h==="skilt"||!h)tab="skilt";
+  if(h==="lamper")tab="lamper";else if(h==="tegn")tab="tegn";else if(h==="skilt"||!h)tab="skilt";
   home();
 }
 function home(){
-  app.innerHTML=`<h1>Skilt og varsellamper</h1><p class="sub">Lær gruppene først, så hvert skilt. Trykk på noe for forklaring og tegning.</p>
-  <div class="tabs" role="tablist"><button data-t="skilt" class="${tab==="skilt"?"on":""}" role="tab">Skilt (${SIGNS.length})</button><button data-t="lamper" class="${tab==="lamper"?"on":""}" role="tab">Varsellamper (${LAMPS.length})</button></div>
-  <input type="search" id="q" placeholder="${tab==="skilt"?"Søk, f.eks. sving, parkering, buss":"Søk, f.eks. olje, ABS, brems"}" aria-label="Søk">
+  app.innerHTML=`<h1>Skilt, lamper og blinklys</h1><p class="sub">Lær gruppene først, så hvert skilt. Trykk på noe for forklaring og tegning.</p>
+  <div class="tabs" role="tablist"><button data-t="skilt" class="${tab==="skilt"?"on":""}" role="tab">Skilt (${SIGNS.length})</button><button data-t="lamper" class="${tab==="lamper"?"on":""}" role="tab">Lamper (${LAMPS.length})</button><button data-t="tegn" class="${tab==="tegn"?"on":""}" role="tab">Blinklys</button></div>
+  ${tab==="tegn"?"":`<input type="search" id="q" placeholder="${tab==="skilt"?"Søk, f.eks. sving, parkering, buss":"Søk, f.eks. olje, ABS, brems"}" aria-label="Søk">`}
   <div id="list" class="list"></div>
-  <div class="cta">${tab==="skilt"?`<a href="teori.html#skiltquiz">Ta skiltquizen</a>`:`<a href="teori.html#lamper">Ta lampequizen</a>`}<a class="alt" href="teori.html">Alle teorisett</a></div>`;
+  <div class="cta">${tab==="skilt"?`<a href="teori.html#skiltquiz">Ta skiltquizen</a>`:tab==="lamper"?`<a href="teori.html#lamper">Ta lampequizen</a>`:`<a href="teori.html#blinklys">Ta blinklysquizen</a>`}<a class="alt" href="teori.html">Alle teorisett</a></div>`;
   app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;history.replaceState(null,"","#"+tab);home()});
+  if(tab==="tegn"){document.getElementById("list").innerHTML=TEGN();window.scrollTo(0,0);return}
   const draw=()=>{const q=document.getElementById("q").value.trim().toLowerCase();const L=document.getElementById("list");
     if(tab==="skilt"){
       if(!q){L.innerHTML=GROUPS.map(g=>{const ex=SIGNS.filter(s=>s.g===g.k);return `<a class="row" href="#g-${g.k}" style="text-decoration:none"><span class="ic">${ex[0].s}</span><span><b>${esc(g.n)}</b><span>${esc(g.d)}</span><small>${esc(g.f)} · ${ex.length} skilt</small></span></a>`}).join("");return}
@@ -87,6 +88,13 @@ function home(){
     }};
   document.getElementById("q").oninput=draw;draw();window.scrollTo(0,0);
 }
+const TEGN=()=>`<div class="box fig">${DIAG.blink6()}</div>
+  <div class="box"><div class="lbl">Når skal du gi tegn?</div><ul>
+   <li><b>Sving i kryss</b> – til høyre eller venstre.</li><li><b>Feltskifte</b> – også tilbake etter forbikjøring.</li>
+   <li><b>Ut fra vegkanten</b> – og husk at du har vikeplikt for trafikken på vegen.</li><li><b>Stans til siden</b> – blink til høyre før du stanser.</li>
+   <li><b>Rundkjøring</b> – blink til høyre før avkjøringen du skal ta.</li><li><b>Vesentlig sideveis plasseringsendring</b> – for eksempel rundt en parkert bil.</li></ul></div>
+  <div class="box"><div class="lbl">Hvor tidlig?</div>I god tid, så andre rekker å se det. En vanlig tommelfingerregel er omtrent 5–8 sekunder før. Noen ganger må tegnet komme litt senere, for eksempel ut av en rundkjøring eller rett etter et kryss, så det ikke misforstås.</div>
+  <div class="box"><div class="lbl">Husk</div><ul><li>Tegnet gir deg ingen rett. Du må fortsatt overholde vikeplikten.</li><li>Gi tegn også når du ikke ser noen.</li><li>Slå av blinklyset etterpå.</li></ul></div>`;
 const rowSign=s=>`<a class="row" href="#s-${s.id}" style="text-decoration:none"><span class="ic">${s.s}</span><span><b>${esc(s.n)}</b><span>${esc(s.m)}</span></span></a>`;
 function group(k){
   const g=GROUPS.find(x=>x.k===k);if(!g)return home();

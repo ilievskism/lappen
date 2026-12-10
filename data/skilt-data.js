@@ -179,6 +179,21 @@ const DIAG={
  parkarrows:()=>scene([["↕",40,0,180],["↓",145,90,180],["↑",250,0,90]].map(([a,x,y0,y1])=>`<rect x="${x-20}" y="0" width="60" height="180" fill="#4a5262"/><rect x="${x}" y="${y0}" width="40" height="${y1-y0}" fill="#a83232" opacity=".85"/><g transform="translate(${x+44} 76)"><circle cx="10" cy="0" r="10" fill="${B}" stroke="${R}" stroke-width="4"/><path d="M3-7 17 7" stroke="${R}" stroke-width="3"/><rect x="2" y="12" width="16" height="22" fill="#fff" stroke="#000"/><text x="10" y="29" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700">${a}</text></g>`).join("")+`<text x="8" y="172" fill="#c9d1d8" font-family="Arial" font-size="11">Kjøreretning oppover. Rødt = forbudt å parkere.</text>`),
  time:()=>scene(`<rect x="20" y="20" width="110" height="140" rx="6" fill="#fff" stroke="#000" stroke-width="3"/><text x="75" y="64" text-anchor="middle" font-family="Arial" font-weight="700" font-size="26">08-17</text><text x="75" y="102" text-anchor="middle" font-family="Arial" font-weight="700" font-size="26">(08-15)</text><text x="75" y="140" text-anchor="middle" font-family="Arial" font-weight="700" font-size="26" fill="${R}">18-20</text><g font-family="Arial" font-size="14" fill="#fff"><text x="150" y="60">Mandag–fredag</text><text x="150" y="98">Lørdager</text><text x="150" y="136">Søn- og helligdager</text></g>`)
 };
+
+/* Seks situasjoner der du skal gi tegn (egen tegning) */
+const topcar=(x,y,rot,side,col)=>`<g transform="translate(${x} ${y}) rotate(${rot||0})"><rect x="-8" y="-14" width="16" height="28" rx="4" fill="${col||"#e3262b"}"/><rect x="-6" y="-8" width="12" height="6" rx="1.5" fill="#1b1f27"/><rect x="-6" y="5" width="12" height="5" rx="1.5" fill="#1b1f27"/>${side?`<circle cx="${side==="h"?7:-7}" cy="-13" r="3.2" fill="#ffcc00"/><circle cx="${side==="h"?7:-7}" cy="13" r="3.2" fill="#ffcc00"/><circle cx="${side==="h"?7:-7}" cy="-13" r="7" fill="none" stroke="#ffcc00" stroke-width="1.5" opacity=".6"/>`:""}</g>`;
+const arr=(d,end,rot)=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M-6-4 0 6 6-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(${end}) rotate(${rot})"/>`;
+const panel=(x,y,label,inner)=>`<g transform="translate(${x} ${y})"><rect width="154" height="112" rx="8" fill="#2b3140"/><clipPath id="c${x}${y}"><rect width="154" height="112" rx="8"/></clipPath><g clip-path="url(#c${x}${y})">${inner}</g><rect x="6" y="6" width="${label.length*6.4+14}" height="20" rx="5" fill="#1b1f27" opacity=".9"/><text x="13" y="20" font-family="Arial" font-size="12" font-weight="700" fill="#ffd21f">${label}</text></g>`;
+const roadV=(x,w,mid,col)=>`<rect x="${x}" y="0" width="${w}" height="112" fill="#4a5262"/>${mid?`<path d="M${x+w/2} 0v112" stroke="${col||"#ffd21f"}" stroke-width="2" stroke-dasharray="8 6"/>`:""}`;
+DIAG.blink6=()=>`<svg viewBox="0 0 320 388" xmlns="http://www.w3.org/2000/svg" role="img"><rect width="320" height="388" rx="12" fill="#1e2430"/>
+<text x="160" y="22" text-anchor="middle" font-family="Arial" font-size="14" font-weight="700" fill="#fff">Gi tegn med blinklys – i god tid</text>
+${panel(4,32,"Sving i kryss",roadV(60,44,true)+`<rect x="104" y="44" width="50" height="40" fill="#4a5262"/>`+topcar(93,90,0,"h")+arr("M93 74V66q0-6 6-6h40","139 60",-90))}
+${panel(162,32,"Feltskifte",roadV(40,76,true,"#fff")+topcar(97,88,0,"v")+arr("M97 72q0-14-19-24t-19-26","59 20",180))}
+${panel(4,150,"Ut fra vegkant",roadV(30,96,true)+topcar(112,88,0,"v")+arr("M112 74q0-14-18-22V24","94 22",180))}
+${panel(162,150,"Stans til siden",roadV(30,96,true)+topcar(94,88,0,"h")+arr("M94 74q0-12 18-22V30","112 28",180))}
+${panel(4,268,"Rundkjøring",`<circle cx="77" cy="62" r="46" fill="#4a5262"/><circle cx="77" cy="62" r="18" fill="#5d7a4a"/><rect x="118" y="46" width="40" height="32" fill="#4a5262"/>`+topcar(78,86,-70,"h")+arr("M94 80q22-8 26-22h24","144 58",-90))}
+${panel(162,268,"Stor sideflytting",roadV(30,96,true)+topcar(104,44,0,"",`#9aa4b2`)+topcar(104,90,0,"v")+arr("M104 78q0-12-20-20V22","84 20",180))}
+</svg>`;
 function byId(id){return SIGNS.find(s=>s.id===id)}
 window.SKILT={GROUPS,SIGNS,LAMPS,LAMPCOL,DIAG,byId,scene,sign,car};
 })();
