@@ -418,7 +418,7 @@ function rules(){
 
 function lex(){
   view='lex';
-  const items=Q.filter(q=>(q.i&&q.i.length)||(q.svg&&q.sett===5&&q.id<2200));
+  const items=Q.filter(q=>(q.i&&q.i.length)||(q.svg&&q.sett===5&&(q.id<2200||(q.id>=5000&&q.id<5500))));
   app.innerHTML=`
   <div class="top"><h2>Skilt-leksikon</h2><button class="x" id="back">Tilbake</button></div>
   <p class="note">Alle bildene fra spørsmålene dine, med riktig svar. Dekk til svaret med hånden og si det høyt før du ser. Trykk på et bilde for å forstørre.</p>

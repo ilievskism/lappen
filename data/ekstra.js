@@ -15,12 +15,12 @@ SIGNS.forEach((s,i)=>{
   const other=SIGNS.filter(x=>x.g!==s.g).map(x=>x.n);
   let wrong=pick(same,3,i+7);if(wrong.length<3)wrong=wrong.concat(pick(other,3-wrong.length,i+3));
   const o=[s.n].concat(wrong);
-  out.push({id:2000+i,sett:5,cat:"Skilt og oppmerking",q:s.g==="fare"?"Hva varsler skiltet om?":s.g==="under"?"Hva betyr underskiltet?":"Hva betyr skiltet?",o,a:0,i:[],svg:s.s,
+  out.push({id:i<200?2000+i:5000+i-200,sett:5,cat:"Skilt og oppmerking",q:s.g==="fare"?"Hva varsler skiltet om?":s.g==="signal"?"Hva betyr dette lyset eller tegnet?":s.g==="under"?"Hva betyr underskiltet?":"Hva betyr skiltet?",o,a:0,i:[],svg:s.s,
     n:s.m+(s.x?" "+s.x.join(" "):""),x:s.dg&&DIAG[s.dg]?DIAG[s.dg]():""});
 });
 /* 2) Hvilken skiltgruppe? */
 ["sving-h","vikeplikt","forbikjoring","gangveg","motorveg","lading","tabell","u-tid","retningsmarkering","stans-forbudt","forkjorsveg","gangfelt"].forEach((id,i)=>{
-  const s=byId(id);const o=[gname(s.g)].concat(pick(GROUPS.map(g=>g.n),3,i+11,gname(s.g)));
+  const s=byId(id);const o=[gname(s.g)].concat(pick(GROUPS.filter(g=>g.k!=="signal").map(g=>g.n),3,i+11,gname(s.g)));
   out.push({id:2200+i,sett:5,cat:"Skilt og oppmerking",q:"Hvilken skiltgruppe hører skiltet til?",o,a:0,i:[],svg:s.s,n:`${gname(s.g)}: ${GROUPS.find(g=>g.k===s.g).d}`});
 });
 /* 3) Form og farge per gruppe */
@@ -30,8 +30,12 @@ const SHAPEQ=[
  ["Hvordan ser et forbudsskilt vanligvis ut?",["Rund med rød kant","Blå sirkel","Blå firkant","Gul ruter"],"Forbudsskilt er oftest runde med rød kant. De sier hva du ikke har lov til."],
  ["Hva gjør et underskilt?",["Gir tilleggsinformasjon til skiltet over","Opphever skiltet over","Gjelder bare om natta","Er bare en anbefaling"],"Underskilt gir mer informasjon, som tid, avstand eller hvem skiltet gjelder for."],
  ["Hva kjennetegner opplysningsskilt?",["De er oftest blå firkanter","De er alltid runde","De er alltid gule","De har alltid rød kant"],"Opplysningsskilt er oftest blå og firkantede. De gir informasjon, for eksempel om motorveg eller gangfelt."],
- ["Hva betyr gul bunnfarge på et skilt?",["At skiltet er midlertidig","At det gjelder tettbygd strøk","At det er en anbefaling","At det gjelder privat veg"],"Gul bunn betyr midlertidig skilt, for eksempel ved vegarbeid. Det gjelder foran faste skilt."],
- ["Hvor mange skiltgrupper er det?",["Ni","Fem","Sju","Tolv"],"Fare-, vikeplikt- og forkjørs-, forbuds-, påbuds-, opplysnings-, service-, vegvisnings-, under- og markeringsskilt."]];
+ ["Hva betyr gul bunnfarge på et fareskilt, forbudsskilt eller opplysningsskilt?",["At skiltet er midlertidig","At det gjelder tettbygd strøk","At det er en anbefaling","At det gjelder privat veg"],"Gul bunn betyr midlertidig skilt, for eksempel ved vegarbeid. Det gjelder foran faste skilt. Unntak: på vegvisningsskilt er gul bunn helt vanlig."],
+ ["Hvor mange skiltgrupper er det?",["Ni","Fem","Sju","Tolv"],"Fare-, vikeplikt- og forkjørs-, forbuds-, påbuds-, opplysnings-, service-, vegvisnings-, under- og markeringsskilt."],
+ ["Hva betyr brun farge på et skilt?",["Turistmål og severdigheter","Midlertidig skilt","Privat veg","Forbud for tunge kjøretøy"],"Brune skilt viser turistmål: severdigheter, museer, utsiktspunkter, nasjonale turistveger og lignende."],
+ ["Hva betyr en stiplet kant rundt et vegnummer?",["Vegen du er på, fører til den vegen","Vegen er midlertidig stengt","Vegen er under bygging","Vegen er en privat veg"],"Stiplet eller «takket» kant betyr «fører til». Grønt = riksveg eller europaveg, hvitt med svart kant = fylkesveg."],
+ ["Hvilken farge har vegvisningsskilt på motorveg?",["Blå","Gul","Hvit","Brun"],"På motorveg og motortrafikkveg er vegvisning blå. På andre veger er den oftest gul, og lokale mål har hvit bunn."],
+ ["Hva betyr skilt med teksten «Sone» øverst?",["Regelen gjelder i hele området, også i sidegatene, til sonen slutter","Regelen gjelder bare fram til neste kryss","Skiltet er bare en anbefaling","Regelen gjelder bare om natta"],"Soneskilt (fartsgrensesone, parkeringssone, gatetun osv.) gjelder i hele området til et skilt med grå striper opphever sonen."]];
 SHAPEQ.forEach((x,i)=>out.push({id:2300+i,sett:5,cat:"Skilt og oppmerking",q:x[0],o:x[1],a:0,i:[],n:x[2]}));
 
 /* 4) Varsellamper: hva betyr lampen? */
@@ -69,7 +73,10 @@ BL.push(
  ["Hvilke av disse situasjonene krever at du gir tegn med blinklys?",["Sving i kryss, feltskifte, ut fra vegkant, stans til siden, ut av rundkjøring og stor sideveis flytting","Bare sving i kryss","Bare feltskifte på motorveg","Bare når det er andre biler rundt deg"],"Seks situasjoner: sving i kryss, feltskifte, kjøre ut fra vegkanten, stanse ute ved siden, kjøre ut av rundkjøring og vesentlig sideveis plasseringsendring."],
  ["Du må flytte deg langt til venstre for å komme forbi en parkert bil. Skal du gi tegn?",["Ja, det er en vesentlig sideveis plasseringsendring","Nei, du skifter ikke felt","Bare hvis det er møtende trafikk","Nei, det er bare ved sving"],"Flytter du deg mye til siden, for eksempel rundt en parkert bil, skal du gi tegn så de bak deg skjønner hva du gjør."],
  ["Du skal svinge i et kryss og ser ingen andre trafikanter. Bør du gi tegn?",["Ja, det kan være noen du ikke har sett","Nei, det er ingen å gi tegn til","Bare om natta","Bare i tettbygd strøk"],"Gi tegn også når du ikke ser noen. Syklister, gående og biler i blindsonen kan lett bli oversett."],
- ["Når kan det være lurt å gi tegn litt senere enn vanlig?",["Når et tidlig tegn kan misforstås, for eksempel ut av rundkjøring eller rett etter et kryss du ikke skal svinge i","Aldri, tegnet skal alltid gis så tidlig som mulig","Når du har det travelt","Når det er mørkt"],"Gir du tegn for tidlig, kan andre tro at du skal svinge et annet sted. Gi tegnet tidlig nok, men ikke så tidlig at det forvirrer."]);
+ ["Når kan det være lurt å gi tegn litt senere enn vanlig?",["Når et tidlig tegn kan misforstås, for eksempel ut av rundkjøring eller rett etter et kryss du ikke skal svinge i","Aldri, tegnet skal alltid gis så tidlig som mulig","Når du har det travelt","Når det er mørkt"],"Gir du tegn for tidlig, kan andre tro at du skal svinge et annet sted. Gi tegnet tidlig nok, men ikke så tidlig at det forvirrer."],
+ ["Hvor lenge før du svinger eller skifter felt bør du normalt gi tegn med blinklys?",["Omtrent 5–8 sekunder før","1 sekund før","Rett før rattet vris","Minst 30 sekunder før"],"Tegnet skal gis i god tid – normalt 5–8 sekunder før. Da rekker andre å se det og tilpasse seg."],
+ ["Hvorfor er rundkjøring et unntak fra regelen om 5–8 sekunder?",["Du blinker til høyre først når du har passert avkjøringen før den du skal ta, så tiden blir kortere","Du skal aldri blinke i rundkjøring","Du skal blinke til venstre hele veien rundt","Du skal blinke enda lenger, minst 15 sekunder"],"Blinker du for tidlig ut av rundkjøringen, kan de som venter tro at du skal ut i avkjøringen foran dem. Blink til høyre når du har passert avkjøringen før din."],
+ ["Hva viser bremselysene bak på bilen?",["At føreren bremser","At bilen skal svinge","At bilen står parkert","At føreren vil kjøre forbi"],"Bremselysene tennes automatisk når du bremser. Sammen med blinklyset viser de andre trafikanter hva du skal – bremselys at du senker farten, blinklys hvor du skal."]);
 BL.forEach((x,i)=>out.push({id:4000+i,sett:7,cat:"Tegngiving og blinklys",q:x[0],o:x[1],a:0,i:[],n:x[2],svg:x[3]||"",x:DIAG.blink6()}));
 
 /* 7) Buss og holdeplass */

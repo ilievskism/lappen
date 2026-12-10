@@ -68,10 +68,10 @@ ul.src li{margin:4px 0}
       <div><b>Kjøretur med coach</b><span id="tKj">GPS-tur med poeng. Coachen sier fra om gangfelt, rundkjøringer, vikeplikt, fartsgrenser og mer.</span></div><span class="go" aria-hidden="true">›</span></a>
     <a class="tile" href="teori.html">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="8" width="52" height="48" rx="6" fill="#fff"/><path d="M14 20h36M14 30h28M14 40h32" stroke="#1452b8" stroke-width="4" stroke-linecap="round"/><circle cx="48" cy="46" r="9" fill="#36c26b"/><path d="M44 46l3 3 6-6" stroke="#fff" stroke-width="3" fill="none"/></svg>
-      <div><b>Teoriprøve</b><span id="tTe">341 spørsmål: dine 184 pluss skilt, varsellamper, blinklys, buss og parkering.</span></div><span class="go" aria-hidden="true">›</span></a>
+      <div><b>Teoriprøve</b><span id="tTe">475 spørsmål: dine 184 pluss skilt, varsellamper, blinklys, buss og parkering.</span></div><span class="go" aria-hidden="true">›</span></a>
     <a class="tile" href="skilt.html">
       <svg viewBox="0 0 64 58" aria-hidden="true"><path d="M32 3 61 54H3Z" fill="#fff" stroke="#e3262b" stroke-width="6" stroke-linejoin="round"/><path d="M32 20v16" stroke="#111" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="44" r="3" fill="#111"/></svg>
-      <div><b>Skilt og varsellamper</b><span>De ni skiltgruppene, 90 skilt og 18 varsellamper med forklaring og tegninger.</span></div><span class="go" aria-hidden="true">›</span></a>
+      <div><b>Skilt og varsellamper</b><span>Alle ni skiltgruppene, 213 skilt, trafikklys og politiets tegn, 18 varsellamper – med forklaring og tegninger.</span></div><span class="go" aria-hidden="true">›</span></a>
     <a class="tile" href="trinn.html">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="6" width="48" height="52" rx="6" fill="#fff"/><path d="M16 20l4 4 8-8M16 36l4 4 8-8" stroke="#36c26b" stroke-width="4" fill="none"/><path d="M34 20h14M34 36h14M16 50h32" stroke="#1452b8" stroke-width="4" stroke-linecap="round"/></svg>
       <div><b>Trinnsjekk</b><span>Sjekkliste for trinn 2 og 3, med det du må øve mer på.</span></div><span class="go" aria-hidden="true">›</span></a>
@@ -135,9 +135,9 @@ const get=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){re
 const today=new Date().toISOString().slice(0,10);
 const te=get("lappen-v1");
 if(te&&te.box){const v=Object.values(te.box);const ok=v.filter(x=>x.b>=4).length,due=v.filter(x=>x.d&&x.d<=today).length;
-  document.getElementById("sTeori").textContent=ok+"/341";
-  document.getElementById("tTe").textContent=`${v.length} av 341 påbegynt. ${due?due+" klare til repetisjon i dag.":"Ingen til repetisjon i dag – ta nye spørsmål."}`}
-else document.getElementById("sTeori").textContent="0/341";
+  document.getElementById("sTeori").textContent=ok+"/475";
+  document.getElementById("tTe").textContent=`${v.length} av 475 påbegynt. ${due?due+" klare til repetisjon i dag.":"Ingen til repetisjon i dag – ta nye spørsmål."}`}
+else document.getElementById("sTeori").textContent="0/475";
 const ov=get("ovelseskjoring.v1");
 if(ov&&ov.trips){const km=ov.trips.reduce((s,t)=>s+(t.dist||0),0)/1000;document.getElementById("sKm").textContent=km.toLocaleString("nb-NO",{maximumFractionDigits:1});
   const last=ov.trips[ov.trips.length-1];if(last)document.getElementById("tKj").textContent=`${ov.trips.length} turer. Siste tur: ${last.score} poeng. Coachen sier fra om gangfelt, rundkjøringer, vikeplikt og fartsgrenser.`}
