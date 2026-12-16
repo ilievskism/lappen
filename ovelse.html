@@ -526,7 +526,8 @@ function importBox(){
    - OpenStreetMap (Overpass): gangfelt, lyskryss, rundkjøringer, vikeplikt/stopp, planoverganger, fartsdumper, skoler, tunneler
    - Statens vegvesen (NVDB): fotobokser (ATK) og streknings-ATK
    - Statens vegvesen (DATEX/WFS): ulykker, stengte veger, vegarbeid
-   - Meteorologisk institutt (api.met.no): temperatur og nedbør (glatt føre)
+   - Meteorologisk institutt (api.met.no): temperatur og nedbør (glatt føre) og farevarsler
+   - Entur: busser og trikker i nærheten, live (vikeplikt for buss fra holdeplass, trikk har nesten alltid forkjørsrett)
    Alt er lovlig, åpne data. Coachen sier fra i god tid, så ledsageren og du kan snakke om situasjonen. */
 const COACH_TYPES={
   crossing:{n:"Gangfelt",say:"Gangfelt foran. Se etter fotgjengere og vær klar til å stoppe.",sub:"Du har vikeplikt for gående som er i eller på vei ut i gangfeltet.",skill:"tettbygd"},
@@ -542,7 +543,10 @@ const COACH_TYPES={
   satk:{n:"Streknings-ATK",say:"Streknings A T K. Gjennomsnittsfarten måles. Hold fartsgrensen.",sub:"Snittfarten mellom to punkter måles.",skill:null},
   accident:{n:"Ulykke",say:"Ulykke meldt foran. Vær klar til å stoppe.",sub:"",skill:null},
   closed:{n:"Stengt veg",say:"Stengt veg meldt foran.",sub:"",skill:null},
-  works:{n:"Vegarbeid",say:"Vegarbeid foran. Ned i fart og følg skiltingen.",sub:"Midlertidige skilt gjelder foran faste skilt.",skill:null}
+  works:{n:"Vegarbeid",say:"Vegarbeid foran. Ned i fart og følg skiltingen.",sub:"Midlertidige skilt gjelder foran faste skilt.",skill:null},
+  bus:{n:"Buss ved holdeplass",say:"Buss som står stille foran. Blinker den for å kjøre ut fra holdeplassen, skal du slippe den fram.",sub:"Der fartsgrensen er 60 eller lavere, har du vikeplikt for buss som gir tegn for å kjøre ut fra holdeplass.",skill:"tettbygd"},
+  tram:{n:"Trikk i nærheten",say:"Trikk i nærheten. Trikken har nesten alltid forkjørsrett. Stans for trikk ved holdeplass uten trafikkøy.",sub:"Du må vike for trikk også når den kommer fra venstre. Ikke kjør på skinnene foran trikken.",skill:"tettbygd"},
+  alert:{n:"Farevarsel",say:"",sub:"",skill:null}
 };
 function coachIcon(type,limit){
   const tri=(inner)=>`<svg viewBox="0 0 64 58"><path d="M32 3 61 54H3Z" fill="#fff" stroke="#e3262b" stroke-width="6" stroke-linejoin="round"/>${inner}</svg>`;
@@ -562,6 +566,9 @@ function coachIcon(type,limit){
     case"accident":case"closed":return tri(`<path d="M32 22v14" stroke="#111" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="44" r="3" fill="#111"/>`);
     case"works":return tri(`<circle cx="30" cy="24" r="3.5" fill="#111"/><path d="M30 28l-2 10 6 8M29 33l8 2M20 46h24" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>`);
     case"cold":return`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#0e3a7a"/><g stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M32 12v40M15 22l34 20M15 42l34-20"/></g></svg>`;
+    case"bus":return sq(`<rect x="12" y="20" width="40" height="22" rx="4" fill="#fff"/><g fill="#1452b8"><rect x="16" y="24" width="8" height="7"/><rect x="27" y="24" width="8" height="7"/><rect x="38" y="24" width="8" height="7"/></g><circle cx="22" cy="44" r="4" fill="#fff"/><circle cx="42" cy="44" r="4" fill="#fff"/>`);
+    case"tram":return tri(`<rect x="19" y="28" width="26" height="15" rx="3" fill="#111"/><rect x="22" y="31" width="7" height="5" fill="#fff"/><rect x="35" y="31" width="7" height="5" fill="#fff"/><path d="M26 28l6-7 6 7M28 21h8M18 47h28" stroke="#111" stroke-width="2.5" fill="none"/>`);
+    case"alert":return`<svg viewBox="0 0 64 58"><path d="M32 3 61 54H3Z" fill="${limit||"#ffd400"}" stroke="#111" stroke-width="3" stroke-linejoin="round"/><path d="M32 20v16" stroke="#111" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="44" r="3" fill="#111"/></svg>`;
     case"dark":return`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1d2150"/><path d="M40 14a20 20 0 1 0 10 30 16 16 0 0 1-10-30z" fill="#ffd21f"/></svg>`;
   }
   return"";
@@ -634,15 +641,42 @@ async function coachWeather(lat,lon){
     else if(pr>0.5){coachCard("cold",`Nedbør (${pr.toLocaleString("nb-NO")} mm/t)`,"Våt veg gir lengre bremselengde. Hold minst 3 sekunders avstand.");coachSay("Det regner. Våt veg gir lengre bremselengde. Hold god avstand.",true)}
   }catch(e){}
 }
+/* Farevarsler fra MET der du er */
+function inRing(pt,r){let ins=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1];
+  if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)ins=!ins}return ins}
+async function coachAlerts(lat,lon){
+  try{const r=await fetch("https://api.met.no/weatherapi/metalerts/2.0/current.json?lang=no");const j=await r.json();
+    const here=(j.features||[]).filter(f=>{const g=f.geometry;if(!g)return false;const P=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];
+      return P.some(rs=>inRing([lon,lat],rs[0])&&!rs.slice(1).some(h=>inRing([lon,lat],h)))});
+    if(!here.length)return;const p=here[0].properties||{};const lvl=String(p.riskMatrixColor||p.awareness_level||"").toLowerCase();
+    const col=/red|rødt/.test(lvl)?"#e3262b":/orange|oransje/.test(lvl)?"#ff8a00":"#ffd400";
+    T.flags.alert=p.title||"Farevarsel";
+    setTimeout(()=>{coachCard("alert",p.title||"Farevarsel",(p.instruction||p.description||"").slice(0,160),col);
+      coachSay("Farevarsel her: "+(p.title||"").replace(/,?\s*(gult|oransje|rødt) nivå.*$/i,"")+". Snakk med ledsageren om dere skal kjøre.",true)},8000)}catch(e){}}
+/* Busser og trikker i nærheten (Entur, live) */
+const V={list:[],prev:{},t:0,busy:false};
+async function coachVehicles(lat,lon){
+  if(V.busy||Date.now()-V.t<12000)return;V.busy=true;V.t=Date.now();
+  const d=0.006,e=0.012;
+  const q=`{vehicles(boundingBox:{minLat:${(lat-d).toFixed(4)},minLon:${(lon-e).toFixed(4)},maxLat:${(lat+d).toFixed(4)},maxLon:${(lon+e).toFixed(4)}}){vehicleId mode location{latitude longitude} line{publicCode}}}`;
+  try{const r=await fetch("https://api.entur.io/realtime/v2/vehicles/graphql",{method:"POST",headers:{"Content-Type":"application/json","ET-Client-Name":"ilievskism-lappen"},body:JSON.stringify({query:q})});
+    const j=await r.json();const now=Date.now(),list=[];
+    for(const v of (j.data&&j.data.vehicles)||[]){if(!v.location)continue;const id=v.vehicleId,la=v.location.latitude,lo=v.location.longitude,pv=V.prev[id];
+      const still=pv&&hav(pv[0],pv[1],la,lo)<12;V.prev[id]=[la,lo,now];
+      list.push({id,mode:String(v.mode||"bus").toLowerCase(),lat:la,lon:lo,still,code:v.line&&v.line.publicCode||""})}
+    V.list=list;liveMapVehicles()}catch(e){}finally{V.busy=false}}
+function liveMapVehicles(){if(!LM||!window.L)return;if(LM.veh)LM.veh.clearLayers();else LM.veh=L.layerGroup().addTo(LM.m);
+  for(const v of V.list)L.circleMarker([v.lat,v.lon],{radius:7,color:"#000",weight:1.5,fillColor:v.mode==="tram"?"#b05cff":v.mode==="rail"?"#2f8bff":"#ff7a1a",fillOpacity:1})
+    .bindPopup(`<b>${v.mode==="tram"?"Trikk":v.mode==="rail"?"Tog":"Buss"} ${esc(v.code)}</b>${v.still?"<br>Står stille":""}`).addTo(LM.veh)}
 /* Mørkt ute? (solhøyde, regnet ut lokalt) */
 function sunAlt(lat,lon,d){const r=Math.PI/180,J=d/864e5+2440587.5-2451545,M=(357.5291+0.98560028*J)%360,
   Cc=1.9148*Math.sin(M*r)+0.02*Math.sin(2*M*r),Lm=(M+Cc+180+102.9372)%360,dec=Math.asin(Math.sin(Lm*r)*Math.sin(23.44*r)),
   ra=Math.atan2(Math.sin(Lm*r)*Math.cos(23.44*r),Math.cos(Lm*r)),th=(280.16+360.9856235*J+lon)*r,H=th-ra;
   return Math.asin(Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos(H))/r}
-function coachStart(){C.feats={};C.fetchAt=null;C.haz=[];T.coach={};T.seen={};T.flags={};T.limits=[];
+function coachStart(){C.feats={};C.fetchAt=null;C.haz=[];V.list=[];V.prev={};V.t=0;T.coach={};T.seen={};T.flags={};T.limits=[];
   $("#lvCoach").classList.add("hidden");if(!C.atk)coachLoadAtk()}
 function coachFirstFix(lat,lon){
-  coachLoadHaz(lat,lon);coachWeather(lat,lon);
+  coachLoadHaz(lat,lon);coachWeather(lat,lon);coachAlerts(lat,lon);
   if(sunAlt(lat,lon,Date.now())<-4){T.flags.dark=true;setTimeout(()=>{coachCard("dark","Mørkekjøring","Bruk fjernlys når det er trygt. Blend ned i god tid for møtende og når du kjører bak noen.");
     coachSay("Det er mørkt. Bruk fjernlys når det er trygt, og blend ned i god tid for møtende.",true)},4000)}}
 function coachPos(lat,lon,v,hd){
@@ -651,10 +685,12 @@ function coachPos(lat,lon,v,hd){
   if(!C.fetchAt||(hav(C.fetchAt[0],C.fetchAt[1],lat,lon)>450&&Date.now()-C.fetchT>8000)||Date.now()-C.fetchT>120000)coachFetch(lat,lon);
   if(Date.now()-(C.hazT||0)>300000&&T.firstFix){C.hazT=Date.now();if(C.hazT-T.start>60000)coachLoadHaz(lat,lon)}
   const trig=Math.max(70,Math.min(400,(v||0)*8));
-  const list=Object.values(C.feats).concat(C.haz,(C.atk||[]).filter(a=>Math.abs(a.lat-lat)<0.06&&Math.abs(a.lon-lon)<0.12));
+  if(S.settings.coach!==false&&(v==null||v<75))coachVehicles(lat,lon);
+  const vf=V.list.filter(x=>(x.mode==="bus"&&x.still)||x.mode==="tram").map(x=>({id:"v"+x.id+"_"+Math.floor(Date.now()/600000),type:x.mode==="tram"?"tram":"bus",lat:x.lat,lon:x.lon,name:""}));
+  const list=Object.values(C.feats).concat(C.haz,vf,(C.atk||[]).filter(a=>Math.abs(a.lat-lat)<0.06&&Math.abs(a.lon-lon)<0.12));
   let best=null;
   for(const f of list){if(T.seen[f.id])continue;const d=hav(lat,lon,f.lat,f.lon);
-    const far=f.type==="accident"||f.type==="closed"?2500:f.type==="satk"||f.type==="atk"?Math.max(500,trig*1.6):f.type==="school"?Math.min(trig,220):trig;
+    const far=f.type==="accident"||f.type==="closed"?2500:f.type==="bus"?Math.min(trig,180):f.type==="tram"?Math.min(trig,150):f.type==="satk"||f.type==="atk"?Math.max(500,trig*1.6):f.type==="school"?Math.min(trig,220):trig;
     if(d>far)continue;
     const ahead=hd==null?d<60:(d<35||coachAngDiff(bearing(lat,lon,f.lat,f.lon),hd)<=(f.type==="school"?70:38));
     if(!ahead)continue;if(f.type==="school"){const h=new Date().getHours(),wd=new Date().getDay();if(h<7||h>17||wd===0||wd===6)continue}
