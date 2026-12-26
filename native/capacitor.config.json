@@ -1,0 +1,23 @@
+{
+  "appId": "no.ilievskism.lappen",
+  "appName": "Lappen",
+  "webDir": "www",
+  "server": {
+    "url": "https://ilievskism.github.io/lappen/",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "ilievskism.github.io",
+      "*.github.io"
+    ]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0b1a3a",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}
